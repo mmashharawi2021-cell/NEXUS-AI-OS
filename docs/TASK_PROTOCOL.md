@@ -1,0 +1,3 @@
+# Task protocol
+Task contract: taskId, projectId, parentTaskId, assignee, dependencies, approved input artifacts, allowed capabilities, acceptance tests, quota, deadline, retry limit and required evidence. Validate DAG acyclicity and parent scope before dispatch.
+Proposed lifecycle: queued -> ready -> running -> review -> accepted/rejected/blocked/cancelled. Persist intent before side effects; checkpoint verified results. Retry only idempotent operations; reconcile ambiguous external operations first. Use worktrees for change isolation, independent review for merge and OS-level confinement for execution. No task execution exists in V0.1.

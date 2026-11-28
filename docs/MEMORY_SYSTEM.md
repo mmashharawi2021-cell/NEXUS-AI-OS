@@ -1,0 +1,3 @@
+# Memory system
+Six scopes: task, agent, team, project, company, holding. Each record carries provenance, evidence, version, owner scope, sensitivity, retention and validation state. Retrieve only authorized relevant records. FTS5 first; optional vectors after profiling. Redact secrets and prevent unreviewed cross-project promotion.
+Knowledge immune system: candidate -> source check -> reproducible test -> independent approval -> stable or rejected. Stale knowledge can be revoked. Reuse lessons and tested skills, not private customer data. This is external memory, not model training. V0.1 has metadata/event history only.

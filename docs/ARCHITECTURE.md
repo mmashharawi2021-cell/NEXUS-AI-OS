@@ -1,0 +1,4 @@
+# Architecture
+Modular monolith packaged as one desktop VS Code extension. Webview is presentation only; extension host owns data and validated command dispatch. SQLite/WAL + durable event log is current storage. Future worker subprocesses, capability broker, provider adapters, task engine, artifact/evidence store and knowledge engine are internal modules. Never let an agent write policy or bypass the broker.
+V0.1 uses TypeScript, Node built-in SQLite, vanilla DOM/CSS with VS Code theme tokens; React/Vite and other dependencies are deferred until justified. Build transpiles with noCheck; full typecheck is a separate gate.
+Future engines: Company DNA, Organization Compiler, Agent Factory, Talent, Task, Meeting, Decision Court, Model Router, Resource Governor, Evidence, Knowledge, Knowledge Immune, Policy, Recovery, Digital Twin, Evolution. Each owns explicit interfaces and tests. Avoid external services and microservices.

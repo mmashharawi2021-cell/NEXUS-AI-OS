@@ -1,0 +1,2 @@
+# Benchmark lab
+Compare single agent, flat team and hierarchical team on identical requirements, test suites, available models, time and usage caps. Use multiple trials and record model versions, environment, seed where possible, failures and variance. Proposed weights: requirements 25%, tests/code 25%, security 15%, resource efficiency 15%, time 10%, recovery 10%. Security and critical correctness are mandatory gates regardless of score. Record raw evidence and compare against simplest adequate approach. No empirical benchmark performed.

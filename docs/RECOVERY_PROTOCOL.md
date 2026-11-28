@@ -1,0 +1,3 @@
+# Recovery protocol
+Persist task intent and checkpoint before external action. Use stable operation IDs, leases, result evidence and state transition transactions. On restart, reconcile interrupted runs before retry; distinguish committed, failed and uncertain results. Never blindly repeat external side effects. Rescue team can propose a bounded alternative plan; unresolved blockers pause and notify owner.
+V0.1 tests reopening SQLite, atomic rollback and abrupt process exit after commit. This proves committed metadata recovery in a process-exit test, not recovery from every physical power loss or external operation. Backup, restore and running-task recovery remain future work.

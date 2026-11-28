@@ -1,0 +1,3 @@
+# Test strategy
+Unit: storage validation, schema migration, transactions, state transitions and scope checks. Integration: extension activation, SQLite support, webview messaging, RTL/theme/accessibility, export and reload. Future: fake providers, bounded scheduler, policy denials, fault injection, worktree conflicts, tool sandbox and actual evidence.
+Current local run: Node v22.16.0, TypeScript 5.8.3, build transpilation with noCheck; 16/16 storage tests passed. Node:sqlite may emit experimental warning. No npm dependency install, complete typecheck, Electron/VS Code smoke, real model or deployment tests were performed. The remote copy must be tested separately. Run npm install; npm run build; npm run typecheck; npm test; F5. Do not report skipped tests as passing.
