@@ -1,0 +1,21 @@
+{
+  "name": "nexus-ai-os",
+  "displayName": "NEXUS AI OS",
+  "description": "Local-first organizational foundation for governed AI software teams.",
+  "version": "0.1.0",
+  "publisher": "nexus-local",
+  "private": true,
+  "engines": {"vscode": "^1.105.0", "node": ">=22.13.0"},
+  "categories": ["Other"],
+  "main": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["ui"],
+  "capabilities": {"untrustedWorkspaces": {"supported": true,"description":"V0.1 manages local metadata only; no workspace code or commands are executed."},"virtualWorkspaces":true},
+  "contributes": {
+    "commands": [{"command":"nexus.open","title":"NEXUS: Open Control Center"},{"command":"nexus.createProject","title":"NEXUS: Create Project"},{"command":"nexus.exportSnapshot","title":"NEXUS: Export Snapshot"}],
+    "viewsContainers":{"activitybar":[{"id":"nexus","title":"NEXUS AI OS","icon":"media/nexus.svg"}]},
+    "views":{"nexus":[{"type":"webview","id":"nexus.dashboard","name":"Control Center"}]}
+  },
+  "scripts": {"build":"tsc -p tsconfig.json","typecheck":"tsc -p tsconfig.json --noCheck false --noEmit","test":"npm run build && node --test tests/*.test.cjs","package":"npm run build && vsce package --no-dependencies","vscode:prepublish":"npm run build"},
+  "devDependencies": {"typescript":"^5.8.3","@types/node":"^22.13.0","@types/vscode":"^1.105.0","@vscode/vsce":"^3.6.0"}
+}
