@@ -77,6 +77,6 @@ export class Store {
       this.event('project.status_changed',id,{from:old.status,to:target});return {...old,status:target,updated_at:updated};});
   }
   snapshot(limit=50) {if(!Number.isInteger(limit)||limit<1||limit>10000) throw new Error('Invalid event limit');
-    return {schemaVersion:1, version:'0.1.0',settings:this.settings(),companies:this.db.prepare('SELECT * FROM companies ORDER BY id').all(),roles:this.db.prepare('SELECT * FROM roles ORDER BY id').all(),projects:this.db.prepare('SELECT * FROM projects ORDER BY created_at DESC,id').all() as unknown as Project[],events:this.db.prepare('SELECT * FROM events ORDER BY seq DESC LIMIT ?').all(limit),eventCount:Number(this.db.prepare('SELECT COUNT(*) AS n FROM events').get()?.n)};}
+    return {schemaVersion:1, version:'0.3.0',settings:this.settings(),companies:this.db.prepare('SELECT * FROM companies ORDER BY id').all(),roles:this.db.prepare('SELECT * FROM roles ORDER BY id').all(),projects:this.db.prepare('SELECT * FROM projects ORDER BY created_at DESC,id').all() as unknown as Project[],events:this.db.prepare('SELECT * FROM events ORDER BY seq DESC LIMIT ?').all(limit),eventCount:Number(this.db.prepare('SELECT COUNT(*) AS n FROM events').get()?.n)};}
   close(){this.db.close();}
 }

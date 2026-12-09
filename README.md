@@ -1,9 +1,11 @@
 # NEXUS AI OS
 
-Local-first VS Code extension for governed AI software organizations.
+Local-first VS Code extension for owner-reviewed AI software work.
 
-**Status: V0.1.0 foundation only.** Six company templates, twelve role templates, local project metadata, event history and bilingual control center. No live AI agents, providers, execution, deployment or autonomous operation yet.
+**0.4 preview:** Four-station operations dashboard, company profile, approval inbox, and retry comparison backed by the SQLite workflow. Projects can still use the original specialist and read-only inventory flows. Local Ollama is required for live model runs; generated files are drafts and are never executed or published by the extension.
 
-Requirements: VS Code 1.105+ with an extension host supporting Node.js `node:sqlite` (Node 22.13+); verify on the target machine. Build with `npm install` and `npm run build`; run `npm test`. Press F5 in VS Code to test the extension. No credentials or project databases belong in this repository.
-
-See `docs/` for proposed architecture and acceptance gates.
+- Requirements: VS Code 1.105+ with a compatible Node 22.13+ extension host, plus an installed local Ollama model for real generation.
+- Setup: `npm ci`, then `npm test` and `npm run typecheck`.
+- Open in an Extension Development Host (F5), or package with `npm run package -- --out nexus-ai-os-0.4.0.vsix` and install that VSIX in VS Code.
+- [Arabic quick start and acceptance checks](docs/OPERATIONS_PREVIEW_AR.md)
+- [Prior 0.3 preview](docs/RELEASE_0.3.0_AR.md)

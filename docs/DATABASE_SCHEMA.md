@@ -1,4 +1,4 @@
-# Database schema
-Current schema v1: companies(id PK,name_ar,name_en); roles(id PK,company_id,name_ar,name_en); projects(id PK,name,brief,autonomy,status,created_at,updated_at); settings(key PK,value); events(seq PK,id UNIQUE,at,type,project_id FK,payload). Index events(project_id,seq). SQLite foreign_keys ON, busy_timeout 5000, WAL, synchronous FULL. Migrations and metadata/event updates are transactions. Autonomy 1-5, project status draft/planned/archived. Archive is terminal. Schema version newer than supported fails closed.
-Roles' company_id currently includes logical holding/independent values and is not a foreign key; normalize in future migration.
-Future: organizations, teams, agents, skills, tasks, task_runs, decisions, approvals, provider_usage, policy_grants, evidence, checkpoints, knowledge_items and experiments. Use explicit foreign keys, scoped IDs, migrations and retention. Secrets belong in SecretStorage, not SQLite. Snapshot export is bounded, not a restorable backup yet.
+# Schema
+Metadata SQLite v1: companies, roles, projects, settings, events. Workflow SQLite: employees, tasks, workflow_events. Transactions for mutations; WAL + synchronous FULL. Project scope checked in app; separate DBs are not an atomic cross-database transaction. Future migrations, backup/restore, scoped foreign keys and comprehensive audit are required. No keys stored. Snapshot is partial metadata only.
+
+V0.3 additive workflow migration: tasks.feedback TEXT, attempt_history(id PK,task_id,attempt,model,output,feedback,at), project_context(project_id PK,inventory JSON). Existing tasks and attempts preserved. Metadata inventory contains only file names and sizes. History is local and not encrypted.
