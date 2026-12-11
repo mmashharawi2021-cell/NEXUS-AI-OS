@@ -23,6 +23,7 @@ export function acceptancePlan(raw:unknown):AcceptancePlan {
     return out;
   };
   const required=literals(p.required,1),forbidden=literals(p.forbidden,0);
+  if([...required,...forbidden].reduce((n,s)=>n+s.length+72,0)+p.path.length>1800)throw Error('Acceptance criteria exceed the correction budget');
   if(required.some(s=>forbidden.includes(s)))throw Error('Acceptance criteria contradict each other');
   return {path:p.path,required,forbidden};
 }

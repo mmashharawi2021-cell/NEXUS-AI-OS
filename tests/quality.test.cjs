@@ -43,6 +43,7 @@ test('full fixture cycle: fail, human correction, re-review, fresh approval, dra
   e.reopenAfterQuality(project);
   a.deepEqual(e.tasks(project.id).map(x=>x.status),['accepted','accepted','queued','queued']);
   a.deepEqual(e.tasks(project.id).map(x=>x.attempts),[1,1,1,1]);
+  a.match(e.tasks(project.id)[2].feedback,/Include this exact text in that file, without translating: SHIFT_READY_06/);
   await approve(e,project,provider(true),2);
   a.equal(qaStatus(),'pending');
   a.throws(()=>e.runApprovedQuality(project,first),/changed/);

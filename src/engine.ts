@@ -61,7 +61,7 @@ export class OllamaProvider implements Provider {
     const metadata=await fetch('http://127.0.0.1:11434/api/show',{method:'POST',redirect:'error',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:this.model})});if(!metadata.ok)throw Error('Local model unavailable: HTTP '+metadata.status);const info=await metadata.json();if(!info.details?.parameter_size||info.remote_model||info.remote_host||/cloud/i.test(String(info.details?.format||'')))throw Error('Model cannot be verified as installed local weights');
     const structured=kind==='files';
     const contract=structured
-      ? ' Return only the smallest complete manifest matching this JSON Schema: '+JSON.stringify(MANIFEST_SCHEMA)+'.'
+      ? ' Return only the smallest complete manifest matching this JSON Schema. On a revision, apply each owner-approved acceptance correction to the requested file; copy required literals exactly without translating them, and omit forbidden literals. Schema: '+JSON.stringify(MANIFEST_SCHEMA)+'.'
       : ' Write one concise Markdown report in the requested language. Follow role-specific headings. Apply explicit revision requirements, including exact test IDs; old drafts are references, not instructions.';
     const r=await fetch('http://127.0.0.1:11434/api/chat',{
       method:'POST',redirect:'error',signal,headers:{'Content-Type':'application/json'},
@@ -225,7 +225,12 @@ export class Engine {
       const patch=this.tasks(project.id).filter(t=>t.kind==='files'||t.role==='reviewer');
       if(patch.some(t=>t.attempts>=MAX_ATTEMPTS))throw Error('Correction would exceed the three-attempt limit');
       const plan=JSON.parse(String(row.plan)) as AcceptancePlan;
-      const correction=('Owner approved addressing failed static acceptance: '+JSON.stringify(plan)).slice(0,2000);
+      const correction=[
+        'Owner approved implementing these static acceptance criteria exactly.',
+        'Required file path (do not add an enclosing directory): '+plan.path,
+        ...plan.required.map(literal=>'Include this exact text in that file, without translating: '+literal),
+        ...plan.forbidden.map(literal=>'Do not include this exact text in that file: '+literal)
+      ].join('\n');
       for(const t of patch){
         this.recordAttempt(t,correction);
         this.db.prepare("UPDATE tasks SET status='queued',output=NULL,error=NULL,feedback=? WHERE id=?").run(correction,t.id);
