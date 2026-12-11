@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
+import { createEncryptedBackup,restoreEncryptedBackup } from './rc1-backup';
 import { Store, ROLES, type Project } from './core';
 import { scanInventory } from './inventory';
 import { openMemory } from './memory-ui';
@@ -14,6 +15,65 @@ export function activate(context:vscode.ExtensionContext){
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('nexus.dashboard',dashboard),
     vscode.commands.registerCommand('nexus.configureLocal',async()=>{try{const current=context.globalState.get<string>('nexus.localModel','qwen2.5:3b');const name=await chooseLocalModel(current);if(!name)return;const yes=await vscode.window.showWarningMessage('أكد تعطيل سحابة Ollama (OLLAMA_NO_CLOUD=1) وإعادة تشغيل الخادم. / Confirm Ollama cloud is disabled and server restarted.',{modal:true},'Confirmed');if(yes!=='Confirmed')return;await context.globalState.update('nexus.localOnlyConfirmedV3',true);await context.globalState.update('nexus.localModel',name);dashboard?.refresh();}catch(e){vscode.window.showErrorMessage(String(e));}}),
     vscode.commands.registerCommand('nexus.configureRole',async()=>{try{const lang=db.settings().language;const role=await vscode.window.showQuickPick(ROLES.map(r=>({label:r[lang==='ar'?2:3],description:r[0],role:r[0]})),{placeHolder:'اختر تخصص الموظف / Select specialist'});if(!role)return;const mapping=context.globalState.get<Record<string,string>>('nexus.roleModels',{});const name=await chooseLocalModel(mapping[role.role]||context.globalState.get<string>('nexus.localModel',''),true);if(name===undefined)return;if(name==='')delete mapping[role.role];else mapping[role.role]=name;await context.globalState.update('nexus.roleModels',mapping);dashboard?.refresh();}catch(e){vscode.window.showErrorMessage(String(e));}}),
+    vscode.commands.registerCommand('nexus.setup',async()=>{
+      const pick=await vscode.window.showQuickPick([
+        {label:'١. تثبيت وتشغيل Ollama محليًا / Install Ollama',value:'guide'},
+        {label:'٢. اختيار النموذج المحلي / Choose local model',value:'nexus.configureLocal'},
+        {label:'٣. اختيار نماذج الأدوار / Choose role models',value:'nexus.configureRole'},
+        {label:'٤. تشخيص الإعداد / Diagnostics',value:'nexus.diagnostics'},
+      ],{placeHolder:'ابدأ إعداد NEXUS / NEXUS setup'});
+      if(!pick)return;
+      if(pick.value!=='guide'){await vscode.commands.executeCommand(pick.value);return;}
+      const doc=await vscode.workspace.openTextDocument({language:'markdown',content:[
+        '# إعداد NEXUS محليًا / NEXUS local setup',
+        '1. نزّل Ollama من https://ollama.com/download وثبّته. فعّل OLLAMA_NO_CLOUD=1 في بيئة الخادم ثم أعد تشغيله.',
+        '2. ثبّت نموذجًا محليًا حسب مواردك. نتيجة الاختبار ليست موافقة تشغيل لفريق كامل.',
+        '3. من لوحة NEXUS اختر إعداد Ollama، ثم اختر نموذجًا مثبّتًا وأكد شخصيًا تعطيل السحابة.',
+        '4. افتح التشخيص عند تعذر الاتصال. عنوان الاتصال المعتمد هو 127.0.0.1:11434 فقط.',
+        'لا ينفّذ NEXUS كود المشاريع ولا يفتح التكاملات تلقائيًا. / No generated code runs; integrations remain off.',
+      ].join('\n')});
+      await vscode.window.showTextDocument(doc,{preview:true});
+    }),
+    vscode.commands.registerCommand('nexus.diagnostics',async()=>{
+      let service='No usable response at 127.0.0.1:11434';
+      try{const r=await fetch('http://127.0.0.1:11434/api/version',{redirect:'error',signal:AbortSignal.timeout(3500)});
+        service=r.ok?'Local endpoint responded; this does not prove cloud is disabled':'Local endpoint returned HTTP '+r.status;
+      }catch{}
+      const workflow=flow.snapshot();
+      const taskCounts:Record<string,number>={};for(const task of workflow.tasks){const status=String(task.status);taskCounts[status]=(taskCounts[status]??0)+1;}
+      const doc=await vscode.workspace.openTextDocument({language:'plaintext',content:JSON.stringify({
+        localOllama:service,cloudDisabledConfirmation:context.globalState.get<boolean>('nexus.localOnlyConfirmedV3',false),
+        localModel:context.globalState.get<string>('nexus.localModel','')||'Not selected',
+        generatedCodeExecution:'blocked',integrations:'disabled',recentResourceObservations:flow.operations.usage(),
+        tasks:taskCounts,
+      },null,2)});
+      await vscode.window.showTextDocument(doc,{preview:true});
+    }),
+    vscode.commands.registerCommand('nexus.encryptedBackup',async()=>{
+      try{
+        const dest=await vscode.window.showSaveDialog({defaultUri:vscode.Uri.file('NEXUS.nexusbak'),filters:{'NEXUS encrypted backup':['nexusbak']}});if(!dest||dest.scheme!=='file')return;
+        const password=await vscode.window.showInputBox({prompt:'عبارة مرور النسخة الاحتياطية / Backup passphrase (14+ characters)',password:true});if(password===undefined)return;
+        const confirm=await vscode.window.showInputBox({prompt:'أعد كتابة عبارة المرور / Repeat backup passphrase',password:true});if(confirm===undefined)return;
+        if(confirm!==password)throw Error('Passphrases do not match');
+        const choice=await vscode.window.showWarningMessage('Export both databases and non-secret settings? Project content remains in the encrypted package.',{modal:true},'Create encrypted backup');if(choice!=='Create encrypted backup')return;
+        await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:'NEXUS: encrypted backup'},()=>createEncryptedBackup({root:context.globalStorageUri.fsPath,destination:dest.fsPath,password,settings:{
+          localModel:context.globalState.get<string>('nexus.localModel',''),
+          roleModels:context.globalState.get<Record<string,string>>('nexus.roleModels',{}),
+          companyProfile:companyProfile(context.globalState.get<CompanyProfile>('nexus.companyProfile',DEFAULT_COMPANY_PROFILE)),
+        }}));
+        void vscode.window.showInformationMessage('NEXUS: encrypted backup saved.');
+      }catch(e){void vscode.window.showErrorMessage('NEXUS backup: '+(e instanceof Error?e.message:'failed'));}
+    }),
+    vscode.commands.registerCommand('nexus.stageRestore',async()=>{
+      try{
+        const src=(await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:true,canSelectFolders:false,filters:{'NEXUS encrypted backup':['nexusbak']}}))?.[0];if(!src||src.scheme!=='file')return;
+        const dest=(await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:false,canSelectFolders:true,openLabel:'Select private parent folder'}))?.[0];if(!dest||dest.scheme!=='file')return;
+        const yes=await vscode.window.showWarningMessage('This creates an isolated, UNENCRYPTED local copy. Choose a private disk location. Live data will not be replaced and jobs will not start.',{modal:true},'Stage isolated copy');if(yes!=='Stage isolated copy')return;
+        const password=await vscode.window.showInputBox({prompt:'عبارة مرور النسخة الاحتياطية / Backup passphrase',password:true});if(password===undefined)return;
+        const result=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:'NEXUS: verifying isolated restore'},async()=>restoreEncryptedBackup({source:src.fsPath,destinationParent:dest.fsPath,password}));
+        void vscode.window.showInformationMessage('NEXUS: verified isolated restore at '+result.folder);
+      }catch(e){void vscode.window.showErrorMessage('NEXUS restore: '+(e instanceof Error?e.message:'failed'));}
+    }),
     vscode.commands.registerCommand('nexus.reviewIntegrations',async()=>{
       try{
         const item=(await vscode.window.showQuickPick(flow.operations.registry().map(value=>({label:value.id,description:value.reviewedAt?'Reviewed · disabled':'Disabled',detail:value.permit,value})),{placeHolder:'Integration catalog (no transport) / سجل التكاملات المعطلة'}))?.value;
@@ -71,6 +131,10 @@ class Dashboard implements vscode.WebviewViewProvider {
         case 'history':{if(typeof m.taskId!=='string')throw Error('Invalid task');const rows=this.flow.history(this.project(m.id).id,m.taskId);const doc=await vscode.workspace.openTextDocument({content:JSON.stringify(rows,null,2),language:'json'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'companyProfile':await this.context.globalState.update('nexus.companyProfile',companyProfile(m.profile??m));break;
         case 'integrations':await vscode.commands.executeCommand('nexus.reviewIntegrations');break;
+        case 'setup':await vscode.commands.executeCommand('nexus.setup');break;
+        case 'diagnostics':await vscode.commands.executeCommand('nexus.diagnostics');break;
+        case 'backup':await vscode.commands.executeCommand('nexus.encryptedBackup');break;
+        case 'restore':await vscode.commands.executeCommand('nexus.stageRestore');break;
         case 'operationsReport':await vscode.commands.executeCommand('nexus.operationalReport');break;
         case 'workforceManage':await vscode.commands.executeCommand('nexus.manageWorkforce');break;
         case 'memory':await vscode.commands.executeCommand('nexus.manageMemory');break;

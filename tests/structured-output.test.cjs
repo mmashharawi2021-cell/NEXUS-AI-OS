@@ -27,7 +27,7 @@ async function office(t){
 }
 test('package and snapshot report the same V0.9 version',t=>{
   const s=new Store(':memory:');t.after(()=>s.close());
-  assert.equal(s.snapshot().version,'0.9.0');
+  assert.equal(s.snapshot().version,'1.0.0-rc.1');
   assert.equal(s.snapshot().version,require('../package.json').version);
 });
 test('Ollama file requests carry a closed JSON schema and text requests remain Markdown',async t=>{

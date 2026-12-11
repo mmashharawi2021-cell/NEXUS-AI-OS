@@ -2,12 +2,12 @@
   "name": "nexus-ai-os",
   "displayName": "NEXUS AI OS",
   "description": "Local-first AI team workflow with owner-reviewed project generation.",
-  "version": "0.9.0",
+  "version": "1.0.0-rc.1",
   "publisher": "nexus-local",
   "private": true,
   "engines": {
     "vscode": "^1.105.0",
-    "node": ">=22.13.0"
+    "node": ">=22.16.0"
   },
   "categories": [
     "Other"
@@ -66,6 +66,22 @@
       {
         "command": "nexus.operationalReport",
         "title": "NEXUS: Operational Report"
+      },
+      {
+        "command": "nexus.setup",
+        "title": "NEXUS: First-run Setup"
+      },
+      {
+        "command": "nexus.diagnostics",
+        "title": "NEXUS: Local Diagnostics"
+      },
+      {
+        "command": "nexus.encryptedBackup",
+        "title": "NEXUS: Create Encrypted Backup"
+      },
+      {
+        "command": "nexus.stageRestore",
+        "title": "NEXUS: Stage Isolated Restore"
       }
     ],
     "viewsContainers": {
