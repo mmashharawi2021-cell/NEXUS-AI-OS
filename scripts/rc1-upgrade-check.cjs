@@ -36,7 +36,7 @@ async function check(sourceDir,expected){
    assert.equal(readdirSync(root).every(f=>files.includes(f)),true);
    const rollback=new OldStore(join(root,files[0])),rflow=new OldEngine(join(root,files[1]),id=>rollback.findProject(id));
    try{assert.deepEqual(rflow.tasks(p.id).map(x=>[x.id,x.status,x.attempts]),before);assert.equal(rollback.settings().language,'en');}finally{rflow.close();rollback.close();}
-   return {source:expected,target:'1.0.0-rc.1',projectPreserved:true,taskCount:before.length,isolatedRestore:true,rollbackToOriginalCopy:true};
+   return {source:expected,target:require('../package.json').version,projectPreserved:true,taskCount:before.length,isolatedRestore:true,rollbackToOriginalCopy:true};
  }finally{rmSync(root,{force:true,recursive:true});rmSync(dest,{force:true,recursive:true});}
 }
 (async()=>console.log(JSON.stringify([await check(process.argv[2],'0.8.0'),await check(process.argv[3],'0.9.0')],null,2)))().catch(e=>{console.error(e.message);process.exitCode=1;});

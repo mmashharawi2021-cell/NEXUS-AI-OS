@@ -39,13 +39,11 @@ export function activate(context:vscode.ExtensionContext){
       try{const r=await fetch('http://127.0.0.1:11434/api/version',{redirect:'error',signal:AbortSignal.timeout(3500)});
         service=r.ok?'Local endpoint responded; this does not prove cloud is disabled':'Local endpoint returned HTTP '+r.status;
       }catch{}
-      const workflow=flow.snapshot();
-      const taskCounts:Record<string,number>={};for(const task of workflow.tasks){const status=String(task.status);taskCounts[status]=(taskCounts[status]??0)+1;}
       const doc=await vscode.workspace.openTextDocument({language:'plaintext',content:JSON.stringify({
         localOllama:service,cloudDisabledConfirmation:context.globalState.get<boolean>('nexus.localOnlyConfirmedV3',false),
         localModel:context.globalState.get<string>('nexus.localModel','')||'Not selected',
         generatedCodeExecution:'blocked',integrations:'disabled',recentResourceObservations:flow.operations.usage(),
-        tasks:taskCounts,
+        tasks:flow.diagnosticTaskCounts(),
       },null,2)});
       await vscode.window.showTextDocument(doc,{preview:true});
     }),

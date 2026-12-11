@@ -4,11 +4,11 @@ import {closeSync,fsyncSync,fstatSync,readSync,linkSync,lstatSync,mkdtempSync,op
 import {basename,dirname,join} from 'node:path';
 
 const MAGIC=Buffer.from('NEXUSBK1');
-const CURRENT='1.0.0-rc.1';
+const CURRENT=(require('../package.json') as {version:string}).version;
 const MAX=32*1024*1024;
 const MAX_SETTINGS=65536;
 const META={core:'nexus.sqlite',flow:'workflow.sqlite'};
-const allowedVersions=new Set(['0.8.0','0.9.0',CURRENT]);
+const allowedVersions=new Set(['0.8.0','0.9.0','1.0.0-rc.1',CURRENT]);
 const approvedSettings=new Set(['localModel','roleModels','companyProfile']);
 const KDF={N:65536,r:8,p:1,maxmem:96*1024*1024};
 function keyFor(password:string,salt:Buffer){

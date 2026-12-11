@@ -2,7 +2,7 @@
   "name": "nexus-ai-os",
   "displayName": "NEXUS AI OS",
   "description": "Local-first AI team workflow with owner-reviewed project generation.",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "publisher": "nexus-local",
   "private": true,
   "engines": {
