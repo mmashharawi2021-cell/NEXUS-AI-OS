@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { ROLES, type Project } from './core';
 import { assessOutput, roleGuidance, type Language } from './specialists';
 import type { Inventory } from './inventory';
+import { acceptancePlan, checkText, MAX_QUALITY_RUNS, sha256, STATIC_POLICY, type AcceptancePlan } from './quality';
 
 export type Status='queued'|'running'|'review'|'accepted'|'blocked';
 export interface Task {id:string; project_id:string; role:string; title:string; kind:string; ordinal:number; status:Status; attempts:number; output:string|null; error:string|null; lease:string|null; expires:number|null; model:string|null; feedback:string|null}
@@ -96,18 +97,29 @@ export class Engine {
     CREATE TABLE IF NOT EXISTS attempt_history(id TEXT PRIMARY KEY,task_id TEXT NOT NULL,attempt INTEGER NOT NULL,model TEXT,output TEXT,feedback TEXT NOT NULL,at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS project_context(project_id TEXT PRIMARY KEY,inventory TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS office_projects(project_id TEXT PRIMARY KEY);
-  `);this.tx(()=>{if(!this.db.prepare('PRAGMA table_info(tasks)').all().some(c=>c.name==='feedback'))this.db.exec('ALTER TABLE tasks ADD COLUMN feedback TEXT');});}
+    CREATE TABLE IF NOT EXISTS verification_projects(project_id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS quality_runs(seq INTEGER PRIMARY KEY AUTOINCREMENT,project_id TEXT NOT NULL,digest TEXT NOT NULL,workflow_digest TEXT NOT NULL,plan TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('passed','failed')),results TEXT NOT NULL,at TEXT NOT NULL,UNIQUE(project_id,digest));
+
+  `);this.tx(()=>{
+      if(!this.db.prepare('PRAGMA table_info(tasks)').all().some(c=>c.name==='feedback'))this.db.exec('ALTER TABLE tasks ADD COLUMN feedback TEXT');
+      const columns=this.db.prepare('PRAGMA table_info(workflow_events)').all().map(c=>c.name);
+      for(const [name,type] of [['actor','TEXT'],['role','TEXT'],['model','TEXT'],['attempt','INTEGER']])if(!columns.includes(name))this.db.exec('ALTER TABLE workflow_events ADD COLUMN '+name+' '+type);
+    });}
   attachInventory(project:Project,inventory:Inventory){if(project.status==='archived'||this.tasks(project.id).length)throw Error('Attach inventory before planning');const json=JSON.stringify(inventory);if(json.length>40000)throw Error('Inventory too large');this.tx(()=>{this.db.prepare('INSERT INTO project_context VALUES(?,?)').run(project.id,json);this.event(project.id,null,'inventory.attached','Read-only file metadata; no contents');});}
   inventory(projectId:string):Inventory|null{const row=this.db.prepare('SELECT inventory FROM project_context WHERE project_id=?').get(projectId);return row?JSON.parse(String(row.inventory)):null;}
   history(projectId:string,taskId:string){return this.db.prepare('SELECT h.* FROM attempt_history h JOIN tasks t ON t.id=h.task_id WHERE t.project_id=? AND t.id=? ORDER BY h.attempt DESC').all(projectId,taskId);}
   private recordAttempt(task:Task,feedback:string,output:string|null=task.output){this.db.prepare('INSERT INTO attempt_history VALUES(?,?,?,?,?,?,?)').run(randomUUID(),task.id,task.attempts,task.model,output,feedback,new Date().toISOString());}
   auditReport(project:Project):string{const tasks=this.tasks(project.id);if(!this.inventory(project.id)||!tasks.length||tasks.some(t=>t.status!=='accepted'))throw Error('Audit gates not accepted');return '# Read-only inventory assessment (not a code audit)\n\n'+tasks.map(t=>'## '+t.title+'\n\n'+t.output).join('\n\n---\n\n');}
   private tx<T>(f:()=>T):T{this.db.exec('BEGIN IMMEDIATE');try{const v=f();this.db.exec('COMMIT');return v;}catch(e){this.db.exec('ROLLBACK');throw e;}}
-  private event(project:string,task:string|null,type:string,detail:string){this.db.prepare('INSERT INTO workflow_events(project_id,task_id,type,detail,at) VALUES(?,?,?,?,?)').run(project,task,type,detail,new Date().toISOString());}
-  plan(project:Project, mode:'legacy'|'office'='legacy'){if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{if(this.tasks(project.id).length)throw Error('Workflow already exists');const emp=this.db.prepare('INSERT OR IGNORE INTO employees VALUES(?,?,?,?)');const insert=this.db.prepare('INSERT INTO tasks(id,project_id,role,title,kind,ordinal,status) VALUES(?,?,?,?,?,?,?)');const brief=project.brief;if(mode==='office'&&this.inventory(project.id))throw Error('Inventory projects use the read-only workflow');if(mode==='office')this.db.prepare('INSERT INTO office_projects VALUES(?)').run(project.id);const specs=(this.inventory(project.id)?AUDIT_SPECS:mode==='office'?OFFICE_SPECS:SPECS).filter(([role])=>!(mode==='legacy'&&role==='designer'&&/\b(cli|command.line|headless|library)\b/i.test(brief)&&!/\b(web|gui|frontend|dashboard)\b/i.test(brief)));for(const [i,[role,title,kind]] of specs.entries()){if(!ROLES_BY_ID.has(role))throw Error('Unknown role');emp.run(randomUUID(),role,ROLES.find(r=>r[0]===role)![3],new Date().toISOString());insert.run(randomUUID(),project.id,role,title,kind,i,'queued');}this.event(project.id,null,'workflow.planned','Sequential specialist gates selected from project brief');return this.tasks(project.id);});}
+  private event(project:string,task:string|null,type:string,detail:string,actor:'system'|'owner'|'specialist'='system'){
+    const row=task?this.db.prepare('SELECT role,model,attempts FROM tasks WHERE id=? AND project_id=?').get(task,project):undefined;
+    this.db.prepare('INSERT INTO workflow_events(project_id,task_id,type,detail,at,actor,role,model,attempt) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(project,task,type,detail.slice(0,500),new Date().toISOString(),actor,row?.role??null,row?.model??null,row?.attempts??null);
+  }
+  plan(project:Project, mode:'legacy'|'office'|'verified-office'='legacy'){if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{if(this.tasks(project.id).length)throw Error('Workflow already exists');const emp=this.db.prepare('INSERT OR IGNORE INTO employees VALUES(?,?,?,?)');const insert=this.db.prepare('INSERT INTO tasks(id,project_id,role,title,kind,ordinal,status) VALUES(?,?,?,?,?,?,?)');const brief=project.brief;if(mode!=='legacy'&&this.inventory(project.id))throw Error('Inventory projects use the read-only workflow');if(mode!=='legacy')this.db.prepare('INSERT INTO office_projects VALUES(?)').run(project.id);if(mode==='verified-office')this.db.prepare('INSERT INTO verification_projects VALUES(?)').run(project.id);const specs=(this.inventory(project.id)?AUDIT_SPECS:mode!=='legacy'?OFFICE_SPECS:SPECS).filter(([role])=>!(mode==='legacy'&&role==='designer'&&/\b(cli|command.line|headless|library)\b/i.test(brief)&&!/\b(web|gui|frontend|dashboard)\b/i.test(brief)));for(const [i,[role,title,kind]] of specs.entries()){if(!ROLES_BY_ID.has(role))throw Error('Unknown role');emp.run(randomUUID(),role,ROLES.find(r=>r[0]===role)![3],new Date().toISOString());insert.run(randomUUID(),project.id,role,title,kind,i,'queued');}this.event(project.id,null,'workflow.planned','Sequential specialist gates selected from project brief');return this.tasks(project.id);});}
   tasks(projectId:string):Task[]{return this.db.prepare('SELECT * FROM tasks WHERE project_id=? ORDER BY ordinal').all(projectId) as unknown as Task[];}
   employees(){return this.db.prepare('SELECT * FROM employees ORDER BY role').all();}
-  snapshot(){return {employees:this.employees(),tasks:this.db.prepare('SELECT id,project_id,role,title,kind,ordinal,status,attempts,error,model,feedback FROM tasks ORDER BY project_id,ordinal').all(),events:this.db.prepare('SELECT * FROM workflow_events ORDER BY seq DESC LIMIT 50').all(),auditProjects:this.db.prepare('SELECT project_id FROM project_context').all().map(r=>r.project_id)};}
+  snapshot(){return {employees:this.employees(),tasks:this.db.prepare('SELECT id,project_id,role,title,kind,ordinal,status,attempts,error,model,feedback FROM tasks ORDER BY project_id,ordinal').all(),events:this.db.prepare('SELECT * FROM workflow_events ORDER BY seq DESC LIMIT 50').all(),auditProjects:this.db.prepare('SELECT project_id FROM project_context').all().map(r=>r.project_id),qaProjects:this.qualityOverview()};}
   recoverInterrupted(projectId:string):number {
     return this.tx(()=>{
       const expired=this.db.prepare("SELECT id FROM tasks WHERE project_id=? AND status='running' AND expires<=?").all(projectId,Date.now());
@@ -118,9 +130,9 @@ export class Engine {
       return expired.length;
     });
   }
-  private claim(project:Project,provider:Provider):Task {if(project.status==='archived')throw Error('Archived project');if(provider.extraSpendUsd!==0)throw Error('Provider blocked by zero-spend policy');this.recoverInterrupted(project.id);const now=Date.now();return this.tx(()=>{const t=this.tasks(project.id).find(t=>t.status!=='accepted');if(!t)throw Error('No pending task');if(t.status!=='queued')throw Error('Next task requires review, retry, or completion of active run');if(t.attempts>=MAX_ATTEMPTS)throw Error('Retry limit reached');const lease=randomUUID();this.db.prepare("UPDATE tasks SET status='running',attempts=attempts+1,lease=?,expires=?,model=?,error=NULL WHERE id=?").run(lease,now+LEASE,provider.id,t.id);this.event(project.id,t.id,'task.started',provider.id);return {...t,status:'running',lease,expires:now+LEASE,attempts:t.attempts+1,model:provider.id};});}
+  private claim(project:Project,provider:Provider):Task {if(project.status==='archived')throw Error('Archived project');if(provider.extraSpendUsd!==0)throw Error('Provider blocked by zero-spend policy');this.recoverInterrupted(project.id);const now=Date.now();return this.tx(()=>{const t=this.tasks(project.id).find(t=>t.status!=='accepted');if(!t)throw Error('No pending task');if(t.status!=='queued')throw Error('Next task requires review, retry, or completion of active run');if(t.attempts>=MAX_ATTEMPTS)throw Error('Retry limit reached');const lease=randomUUID();this.db.prepare("UPDATE tasks SET status='running',attempts=attempts+1,lease=?,expires=?,model=?,error=NULL WHERE id=?").run(lease,now+LEASE,provider.id,t.id);this.event(project.id,t.id,'task.started',provider.id,'specialist');return {...t,status:'running',lease,expires:now+LEASE,attempts:t.attempts+1,model:provider.id};});}
   async runNext(project:Project,provider:Provider,language:Language='ar',profile?:CompanyProfile):Promise<Task>{if(this.correcting)throw Error('Automatic correction is active');return this.executeNext(project,provider,language,profile);}
-  async runWithCorrection(project:Project,provider:Provider,language:Language='ar',onUpdate:()=>void=()=>{},profile?:CompanyProfile):Promise<Task>{if(this.correcting||this.controller)throw Error('One active run per extension host');this.correcting=true;this.correctionCancelled=false;try{let task=await this.executeNext(project,provider,language,profile);onUpdate();while(!this.correctionCancelled&&task.status==='blocked'&&task.error==='Structural quality gate failed'&&task.attempts<MAX_ATTEMPTS){this.retry(project,task.id);const run=this.executeNext(project,provider,language,profile);onUpdate();task=await run;onUpdate();}return task;}finally{this.correcting=false;}}
+  async runWithCorrection(project:Project,provider:Provider,language:Language='ar',onUpdate:()=>void=()=>{},profile?:CompanyProfile):Promise<Task>{if(this.correcting||this.controller)throw Error('One active run per extension host');this.correcting=true;this.correctionCancelled=false;try{let task=await this.executeNext(project,provider,language,profile);onUpdate();while(!this.correctionCancelled&&task.status==='blocked'&&task.error==='Structural quality gate failed'&&task.attempts<MAX_ATTEMPTS){this.retry(project,task.id,undefined,'system');const run=this.executeNext(project,provider,language,profile);onUpdate();task=await run;onUpdate();}return task;}finally{this.correcting=false;}}
   private async executeNext(project:Project,provider:Provider,language:Language,profile?:CompanyProfile):Promise<Task>{if(this.controller)throw Error('One active run per extension host');const task=this.claim(project,provider);const ctrl=new AbortController();this.controller=ctrl;const timer=setTimeout(()=>ctrl.abort(new Error('Local model request timed out')),LEASE-10000);try{
     const previous=this.tasks(project.id).filter(t=>t.ordinal<task.ordinal&&t.status==='accepted').map(t=>({role:t.role,title:t.title,output:t.output}));const context=JSON.stringify(previous);if(context.length>350000)throw Error('Context exceeds safe limit; reduce scope');
     const kind:OutputKind=task.kind==='files'?'files':'text';
@@ -150,11 +162,84 @@ export class Engine {
       }
     }
     if(issues.length){return this.tx(()=>{const feedback=[task.feedback,issues.join('\n')].filter(Boolean).join('\n').slice(-2000);const r=this.db.prepare("UPDATE tasks SET status='blocked',output=?,error=?,feedback=?,lease=NULL,expires=NULL WHERE id=? AND status='running' AND lease=?").run(output,'Structural quality gate failed',feedback,task.id,task.lease);if(r.changes!==1)throw Error('Run lease lost');this.recordAttempt(task,feedback,output);this.event(project.id,task.id,'task.quality_blocked','Structural validation failed; no correctness claim');return this.tasks(project.id).find(t=>t.id===task.id)!;});}
-    return this.tx(()=>{const result=this.db.prepare("UPDATE tasks SET status='review',output=?,lease=NULL,expires=NULL WHERE id=? AND status='running' AND lease=?").run(output,task.id,task.lease);if(result.changes!==1)throw Error('Run lease lost');this.event(project.id,task.id,'task.generated','Model output awaits owner review; not execution evidence');return this.tasks(project.id).find(t=>t.id===task.id)!;});
-  }catch(e){const failure=ctrl.signal.aborted?ctrl.signal.reason:e;const cancelled=failure instanceof Error&&failure.message==='Cancelled by owner';this.tx(()=>{const result=this.db.prepare("UPDATE tasks SET status='blocked',error=?,lease=NULL,expires=NULL WHERE id=? AND status='running' AND lease=?").run(String(failure).slice(0,500),task.id,task.lease);if(result.changes===1)this.event(project.id,task.id,cancelled?'task.cancelled':'task.blocked',cancelled?'Owner stopped the active task':'Provider or validation failed');});throw failure;}finally{clearTimeout(timer);this.controller=null;}}
+    return this.tx(()=>{const result=this.db.prepare("UPDATE tasks SET status='review',output=?,lease=NULL,expires=NULL WHERE id=? AND status='running' AND lease=?").run(output,task.id,task.lease);if(result.changes!==1)throw Error('Run lease lost');this.event(project.id,task.id,'task.generated','Model output awaits owner review; not execution evidence','specialist');return this.tasks(project.id).find(t=>t.id===task.id)!;});
+  }catch(e){const failure=ctrl.signal.aborted?ctrl.signal.reason:e;const cancelled=failure instanceof Error&&failure.message==='Cancelled by owner';this.tx(()=>{const result=this.db.prepare("UPDATE tasks SET status='blocked',error=?,lease=NULL,expires=NULL WHERE id=? AND status='running' AND lease=?").run(String(failure).slice(0,500),task.id,task.lease);if(result.changes===1)this.event(project.id,task.id,cancelled?'task.cancelled':'task.blocked',cancelled?'Owner stopped the active task':'Provider or validation failed',cancelled?'owner':'system');});throw failure;}finally{clearTimeout(timer);this.controller=null;}}
   cancel(){this.correctionCancelled=true;this.controller?.abort(new Error('Cancelled by owner'));}
-  review(project:Project,id:string,accept:boolean,reason?:string){if(!accept&&(typeof reason!=='string'||reason.trim().length<3||reason.trim().length>2000))throw Error('Rejection requires actionable feedback (3–2000 characters)');if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{const task=this.tasks(project.id).find(t=>t.id===id);if(!task||task.status!=='review')throw Error('Task is not awaiting review');this.db.prepare('UPDATE tasks SET status=?,error=?,feedback=? WHERE id=?').run(accept?'accepted':'blocked',accept?null:'Rejected by owner',accept?null:reason!.trim(),id);if(!accept)this.recordAttempt(task,reason!.trim());this.event(project.id,id,accept?'task.accepted':'task.rejected','Owner decision; not proof of functional tests');});}
-  retry(project:Project,id:string,reason?:string){if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{const task=this.tasks(project.id).find(t=>t.id===id);if(!task||task.status!=='blocked'||task.attempts>=MAX_ATTEMPTS)throw Error('Task cannot be retried');const supplied=reason?.trim();if(supplied&&(supplied.length<3||supplied.length>2000))throw Error('Feedback must be 3–2000 characters');const feedback=supplied||task.feedback;if(task.error==='Rejected by owner'&&!feedback)throw Error('Enter correction feedback before retrying');if(supplied&&!task.feedback)this.recordAttempt(task,supplied);this.db.prepare("UPDATE tasks SET status='queued',error=NULL,output=NULL,feedback=? WHERE id=?").run(feedback||null,id);this.event(project.id,id,'task.retry','Retry authorized by owner or bounded correction policy');});}
-  exportProject(project:Project,parent:string):string{if(this.inventory(project.id))throw Error('Audit projects cannot export generated source');const tasks=this.tasks(project.id);const minimum=this.db.prepare('SELECT 1 FROM office_projects WHERE project_id=?').get(project.id)?4:6;if(tasks.length<minimum||tasks.filter(t=>t.kind==='files').length!==1||tasks.some(t=>t.status!=='accepted'))throw Error('All workflow gates must be accepted first');const files=tasks.filter(t=>t.kind==='files').flatMap(t=>parseArtifacts(t.output!));const base=project.name.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'project';const folder=resolve(parent,base+'-'+randomUUID().slice(0,8));mkdirSync(folder,{recursive:false});try{for(const f of files){const dest=join(folder,...f.path.split('/'));mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,f.content,{flag:'wx'});}}catch(e){rmSync(folder,{recursive:true,force:true});throw e;}this.event(project.id,null,'project.exported','Files exported to a new directory; no build/test executed');return folder;}
+  review(project:Project,id:string,accept:boolean,reason?:string){if(!accept&&(typeof reason!=='string'||reason.trim().length<3||reason.trim().length>2000))throw Error('Rejection requires actionable feedback (3–2000 characters)');if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{const task=this.tasks(project.id).find(t=>t.id===id);if(!task||task.status!=='review')throw Error('Task is not awaiting review');this.db.prepare('UPDATE tasks SET status=?,error=?,feedback=? WHERE id=?').run(accept?'accepted':'blocked',accept?null:'Rejected by owner',accept?null:reason!.trim(),id);if(!accept)this.recordAttempt(task,reason!.trim());this.event(project.id,id,accept?'task.accepted':'task.rejected','Owner decision; not proof of functional tests','owner');});}
+  retry(project:Project,id:string,reason?:string,actor:'system'|'owner'='owner'){if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{const task=this.tasks(project.id).find(t=>t.id===id);if(!task||task.status!=='blocked'||task.attempts>=MAX_ATTEMPTS)throw Error('Task cannot be retried');const supplied=reason?.trim();if(supplied&&(supplied.length<3||supplied.length>2000))throw Error('Feedback must be 3–2000 characters');const feedback=supplied||task.feedback;if(task.error==='Rejected by owner'&&!feedback)throw Error('Enter correction feedback before retrying');if(supplied&&!task.feedback)this.recordAttempt(task,supplied);this.db.prepare("UPDATE tasks SET status='queued',error=NULL,output=NULL,feedback=? WHERE id=?").run(feedback||null,id);this.event(project.id,id,'task.retry','Retry authorized by owner or bounded correction policy',actor);});}
+  private requiresQuality(projectId:string):boolean {
+    return !!this.db.prepare('SELECT 1 FROM verification_projects WHERE project_id=?').get(projectId);
+  }
+  private workflowSeal(projectId:string,tasks:Task[]):string {
+    return sha256([projectId,tasks.map(t=>[t.id,t.attempts,t.output])]);
+  }
+  private qualityOverview(){
+    const rows=this.db.prepare('SELECT p.project_id,q.status,q.digest,q.workflow_digest FROM verification_projects p LEFT JOIN quality_runs q ON q.seq=(SELECT MAX(seq) FROM quality_runs WHERE project_id=p.project_id)').all();
+    return rows.map(r=>{
+      const project_id=String(r.project_id);const tasks=this.tasks(project_id);
+      const same=r.workflow_digest&&tasks.every(t=>t.status==='accepted')&&r.workflow_digest===this.workflowSeal(project_id,tasks);
+      return {project_id,status:same?r.status:'pending',digest:same?r.digest:null};
+    });
+  }
+  private qaDraft(project:Project) {
+    if(project.status==='archived'||!this.requiresQuality(project.id))throw Error('Project does not have an active verification workflow');
+    const tasks=this.tasks(project.id);
+    if(tasks.length!==4||tasks.some(t=>t.status!=='accepted'))throw Error('Approve all four drafts before static acceptance');
+    const implementation=tasks.find(t=>t.kind==='files');
+    if(!implementation?.output)throw Error('Implementation draft missing');
+    // Hash the approved revision, not just the paths displayed to the owner.
+    const workflowDigest=this.workflowSeal(project.id,tasks);
+    return {workflowDigest,files:parseArtifacts(implementation.output)};
+  }
+  prepareQuality(project:Project,raw:unknown) {
+    const plan=acceptancePlan(raw);
+    const {workflowDigest}=this.qaDraft(project);
+    return {plan,digest:sha256([STATIC_POLICY,workflowDigest,plan]),workflowDigest,expires:Date.now()+120000};
+  }
+  runApprovedQuality(project:Project,prepared:ReturnType<Engine['prepareQuality']>) {
+    return this.tx(()=>{
+      if(!Number.isSafeInteger(prepared.expires)||prepared.expires<=Date.now()||prepared.expires>Date.now()+120000)throw Error('Static-check approval expired');
+      const current=this.prepareQuality(project,prepared.plan);
+      if(current.digest!==prepared.digest)throw Error('Draft or acceptance plan changed; ask for approval again');
+      const count=Number(this.db.prepare('SELECT COUNT(*) AS n FROM quality_runs WHERE project_id=?').get(project.id)?.n);
+      if(count>=MAX_QUALITY_RUNS)throw Error('Three static checks already used; start a new project to change scope');
+      if(this.db.prepare('SELECT 1 FROM quality_runs WHERE project_id=? AND digest=?').get(project.id,current.digest))throw Error('This approval and revision were already used');
+      const {files}=this.qaDraft(project);
+      const checks=checkText(files,current.plan);
+      const status=checks.every(c=>c.pass)?'passed':'failed';
+      this.event(project.id,null,'quality.approved',STATIC_POLICY+' '+current.digest,'owner');
+      this.db.prepare('INSERT INTO quality_runs(project_id,digest,workflow_digest,plan,status,results,at) VALUES(?,?,?,?,?,?,?)')
+        .run(project.id,current.digest,current.workflowDigest,JSON.stringify(current.plan),status,JSON.stringify(checks),new Date().toISOString());
+      this.event(project.id,null,'quality.'+status,checks.filter(c=>c.pass).length+'/'+checks.length+' static checks; no generated code ran');
+      this.event(project.id,null,'runtime.blocked','No approved isolated runner; dispatch unavailable');
+      return {status,checks,digest:current.digest,runtime:'blocked:no-approved-isolated-runner' as const};
+    });
+  }
+  reopenAfterQuality(project:Project) {
+    return this.tx(()=>{
+      const {workflowDigest}=this.qaDraft(project);
+      const row=this.db.prepare('SELECT * FROM quality_runs WHERE project_id=? ORDER BY seq DESC LIMIT 1').get(project.id);
+      if(row?.status!=='failed'||row.workflow_digest!==workflowDigest)throw Error('No failed verification for this draft');
+      const count=Number(this.db.prepare('SELECT COUNT(*) AS n FROM quality_runs WHERE project_id=?').get(project.id)?.n);
+      if(count>=MAX_QUALITY_RUNS)throw Error('Static check limit reached');
+      const patch=this.tasks(project.id).filter(t=>t.kind==='files'||t.role==='reviewer');
+      if(patch.some(t=>t.attempts>=MAX_ATTEMPTS))throw Error('Correction would exceed the three-attempt limit');
+      const plan=JSON.parse(String(row.plan)) as AcceptancePlan;
+      const correction=('Owner approved addressing failed static acceptance: '+JSON.stringify(plan)).slice(0,2000);
+      for(const t of patch){
+        this.recordAttempt(t,correction);
+        this.db.prepare("UPDATE tasks SET status='queued',output=NULL,error=NULL,feedback=? WHERE id=?").run(correction,t.id);
+        this.event(project.id,t.id,'quality.reopened','Preserve attempt count and history; require a new review and static approval','owner');
+      }
+    });
+  }
+  auditLog(projectId:string){
+    return {
+      projectId,policy:STATIC_POLICY,runtime:'blocked:no-approved-isolated-runner',
+      events:this.db.prepare('SELECT * FROM workflow_events WHERE project_id=? ORDER BY seq DESC LIMIT 200').all(projectId),
+      quality:this.db.prepare('SELECT * FROM quality_runs WHERE project_id=? ORDER BY seq DESC LIMIT 3').all(projectId)
+    };
+  }
+  exportProject(project:Project,parent:string):string{if(this.inventory(project.id))throw Error('Audit projects cannot export generated source');const tasks=this.tasks(project.id);const minimum=this.db.prepare('SELECT 1 FROM office_projects WHERE project_id=?').get(project.id)?4:6;if(tasks.length<minimum||tasks.filter(t=>t.kind==='files').length!==1||tasks.some(t=>t.status!=='accepted'))throw Error('All workflow gates must be accepted first');if(this.requiresQuality(project.id)){const {workflowDigest}=this.qaDraft(project);const check=this.db.prepare('SELECT status,workflow_digest FROM quality_runs WHERE project_id=? ORDER BY seq DESC LIMIT 1').get(project.id);if(check?.status!=='passed'||check.workflow_digest!==workflowDigest)throw Error('Pass owner-approved static acceptance before draft export');}const files=tasks.filter(t=>t.kind==='files').flatMap(t=>parseArtifacts(t.output!));const base=project.name.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'project';const folder=resolve(parent,base+'-'+randomUUID().slice(0,8));mkdirSync(folder,{recursive:false});try{for(const f of files){const dest=join(folder,...f.path.split('/'));mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,f.content,{flag:'wx'});}}catch(e){rmSync(folder,{recursive:true,force:true});throw e;}this.event(project.id,null,'project.exported','Draft exported; no generated code ran','owner');return folder;}
   close(){this.cancel();this.db.close();}
 }

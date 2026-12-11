@@ -51,8 +51,8 @@ class Dashboard implements vscode.WebviewViewProvider {
         case 'auditReport':{const report=this.flow.auditReport(this.project(m.id));const doc=await vscode.workspace.openTextDocument({content:report,language:'markdown'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'history':{if(typeof m.taskId!=='string')throw Error('Invalid task');const rows=this.flow.history(this.project(m.id).id,m.taskId);const doc=await vscode.workspace.openTextDocument({content:JSON.stringify(rows,null,2),language:'json'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'companyProfile':await this.context.globalState.update('nexus.companyProfile',companyProfile(m.profile??m));break;
-        case 'officePlan':this.flow.plan(this.project(m.id),'office');break;
-        case 'plan':this.flow.plan(this.project(m.id));break;
+        case 'officePlan':this.flow.plan(this.project(m.id),'verified-office');break;
+        case 'plan':this.flow.plan(this.project(m.id),'verified-office');break;
         case 'compare':{const p=this.project(m.id);if(typeof m.taskId!=='string')throw Error('Invalid task');const t=this.flow.tasks(p.id).find(r=>r.id===m.taskId);const prev=this.flow.history(p.id,m.taskId).find(r=>typeof r.output==='string'&&Number(r.attempt)<(t?.attempts??0));if(!t?.output||typeof prev?.output!=='string')throw Error('Two completed attempts are required');const language=t.kind==='files'?'json':'markdown';const a=await vscode.workspace.openTextDocument({content:prev.output,language});const b=await vscode.workspace.openTextDocument({content:t.output,language});await vscode.commands.executeCommand('vscode.diff',a.uri,b.uri,'NEXUS: Previous attempt ↔ Current attempt',{preview:true});break;}
         case 'runAuto':case 'run':{const p=this.project(m.id);const next=this.flow.tasks(p.id).find(t=>t.status!=='accepted');const models=this.context.globalState.get<Record<string,string>>('nexus.roleModels',{});const model=(next&&models[next.role])||this.context.globalState.get<string>('nexus.localModel');if(!model||/cloud/i.test(model)||!this.context.globalState.get<boolean>('nexus.localOnlyConfirmedV3',false))throw Error('Configure Ollama and confirm cloud is disabled / اضبط Ollama وأكد تعطيل السحابة أولًا');const auto=m.type==='runAuto';const yes=await vscode.window.showWarningMessage(auto?'Run locally and automatically correct structural failures up to the remaining 3-attempt limit? Human approval remains required.':'Send the project brief, correction notes, company profile, inventory if present, and accepted artifacts to local Ollama? Review generated files before execution.',{modal:true},'Run local task');if(yes!=='Run local task')break;const provider=new OllamaProvider(model);const run=auto?this.flow.runWithCorrection(p,provider,this.db.settings().language,()=>this.refresh(),this.profile()):this.flow.runNext(p,provider,this.db.settings().language,this.profile());this.refresh();await run;break;}
         case 'recover':{const p=this.project(m.id);if(!this.flow.recoverInterrupted(p.id))throw Error('The task is still active or its recovery timeout has not elapsed. / المهمة نشطة أو لم تنتهِ مهلة الاستعادة.');break;}
@@ -60,7 +60,31 @@ class Dashboard implements vscode.WebviewViewProvider {
         case 'inspect':{const t=this.flow.tasks(this.project(m.id).id).find(t=>t.id===m.taskId);if(!t?.output)throw Error('No output available');const doc=await vscode.workspace.openTextDocument({content:t.output,language:t.kind==='files'?'json':'markdown'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'review':{const p=this.project(m.id);if(typeof m.taskId!=='string'||typeof m.accept!=='boolean')throw Error('Invalid review');if(m.accept){const yes=await vscode.window.showWarningMessage('Accept this artifact? This is not evidence of executed tests.',{modal:true},'Accept');if(yes==='Accept')this.flow.review(p,m.taskId,true);}else{const reason=await vscode.window.showInputBox({prompt:'سبب الرفض والتصحيحات المطلوبة / Required corrections',validateInput:s=>s.trim().length<3||s.length>2000?'3–2000 characters':null});if(reason!==undefined)this.flow.review(p,m.taskId,false,reason);}break;}
         case 'retry':{if(typeof m.taskId!=='string')throw Error('Invalid task');const p=this.project(m.id);const t=this.flow.tasks(p.id).find(t=>t.id===m.taskId);if(!t)throw Error('Task not found');const reason=await vscode.window.showInputBox({prompt:'ملاحظات التصحيح (يمكن تعديلها) / Correction feedback',value:t.feedback||'',validateInput:s=>s.length>2000||(t.error==='Rejected by owner'&&s.trim().length<3)?'3–2000 characters required for rejected output':null});if(reason!==undefined)this.flow.retry(p,m.taskId,reason);break;}
-        case 'exportProject':{const p=this.project(m.id);const yes=await vscode.window.showWarningMessage('Export generated source files into a NEW directory? Files are untested and will not be executed.',{modal:true},'Export untested files');if(!yes)break;const dest=await vscode.window.showOpenDialog({canSelectFiles:false,canSelectFolders:true,canSelectMany:false,openLabel:'Choose parent folder'});if(dest?.[0]?.scheme==='file'){const folder=this.flow.exportProject(p,dest[0].fsPath);vscode.window.showInformationMessage('NEXUS exported: '+folder);}break;}default:throw new Error('Unsupported message');}this.refresh();
+        case 'qaRun':{
+          const p=this.project(m.id);
+          const path=await vscode.window.showInputBox({prompt:'Exact relative file path / مسار الملف النسبي الدقيق',value:'index.html',validateInput:s=>!s.trim()||s.length>180?'1–180 characters':null});if(path===undefined)break;
+          const required=await vscode.window.showInputBox({prompt:'Required literal text / عبارة يجب وجودها في الملف',validateInput:s=>!s.trim()||s.length>160?'1–160 characters':null});if(required===undefined)break;
+          const forbidden=await vscode.window.showInputBox({prompt:'Optional forbidden literal / عبارة ممنوعة (اختياري)',validateInput:s=>s.length>160?'0–160 characters':null});if(forbidden===undefined)break;
+          const prepared=this.flow.prepareQuality(p,{path:path.trim(),required:[required],forbidden:forbidden.trim()?[forbidden]:[]});
+          const detail='Project: '+p.name+'\nPath: '+prepared.plan.path+'\nRequired: '+prepared.plan.required.join(', ')+'\nForbidden: '+prepared.plan.forbidden.join(', ')+'\nRevision and plan: '+prepared.digest+'\nReads the draft as text only. Runtime execution is blocked.';
+          const yes=await vscode.window.showWarningMessage('Authorize this specific static check? / اعتماد هذا الفحص الثابت فقط؟',{modal:true,detail},'Run static check');
+          if(yes!=='Run static check')break;
+          const result=this.flow.runApprovedQuality(this.project(m.id),prepared);
+          vscode.window.showInformationMessage('NEXUS: static check '+result.status+'. No generated code ran.');
+          break;
+        }
+        case 'qaRevise':{
+          const p=this.project(m.id);
+          const yes=await vscode.window.showWarningMessage('Reopen implementation and review using the failed owner criteria? This queues tasks but does not run them.',{modal:true},'Reopen for correction');
+          if(yes==='Reopen for correction')this.flow.reopenAfterQuality(this.project(p.id));
+          break;
+        }
+        case 'qaAudit':{
+          const p=this.project(m.id);
+          const doc=await vscode.workspace.openTextDocument({content:JSON.stringify(this.flow.auditLog(p.id),null,2),language:'json'});
+          await vscode.window.showTextDocument(doc,{preview:true});break;
+        }
+        case 'exportProject':{const p=this.project(m.id);const yes=await vscode.window.showWarningMessage('Export generated source files into a NEW directory? The runtime remains untested. Files will not be executed.',{modal:true},'Export untested files');if(!yes)break;const dest=await vscode.window.showOpenDialog({canSelectFiles:false,canSelectFolders:true,canSelectMany:false,openLabel:'Choose parent folder'});if(dest?.[0]?.scheme==='file'){const folder=this.flow.exportProject(p,dest[0].fsPath);vscode.window.showInformationMessage('NEXUS exported: '+folder);}break;}default:throw new Error('Unsupported message');}this.refresh();
       }catch(e){this.refresh();void view.webview.postMessage({type:'error',message:e instanceof Error?e.message:'Operation failed'});}
     });view.onDidDispose(()=>{listener.dispose();if(this.view===view)this.view=undefined;});
   }

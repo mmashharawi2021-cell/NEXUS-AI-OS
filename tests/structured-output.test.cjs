@@ -25,9 +25,9 @@ async function office(t){
   for(let i=0;i<2;i++)e.review(project,(await e.runNext(project,fixture)).id,true);
   return e;
 }
-test('package and snapshot report the same V0.5 version',t=>{
+test('package and snapshot report the same V0.6 version',t=>{
   const s=new Store(':memory:');t.after(()=>s.close());
-  assert.equal(s.snapshot().version,'0.5.0');
+  assert.equal(s.snapshot().version,'0.6.0');
   assert.equal(s.snapshot().version,require('../package.json').version);
 });
 test('Ollama file requests carry a closed JSON schema and text requests remain Markdown',async t=>{
