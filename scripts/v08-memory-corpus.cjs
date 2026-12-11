@@ -6,6 +6,8 @@ const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { Engine } = require(process.env.NEXUS_ENGINE ? path.resolve(process.env.NEXUS_ENGINE) : '../dist/engine');
 const repeats = 20;
+const enhanced=process.argv.includes('--reviewed-glossary');
+function publish(e,a,b){e.knowledge.saveGlossary(a,[b]);e.knowledge.approveGlossary(a,1);}
 const rows = [];
 const percentile = (arr, p) => {
   const sorted = [...arr].sort((a, b) => a-b);
@@ -86,7 +88,13 @@ const synonym = [
 ];
 for(const [group, dataset] of Object.entries({ exact, paraphrase, synonym })) {
   for(const [i,[locale,ask,title,body]] of dataset.entries()){
-    sample({id:group+'-'+(i+1),group,locale,ask,setup(e,p){add(e,'project',p.id,title,body+' GOLD_MATCH_71');}});
+    sample({id:group+'-'+(i+1),group,locale,ask,setup(e,p){
+      add(e,'project',p.id,title,body+' GOLD_MATCH_71');
+      if(enhanced&&group==='synonym'){
+        const pairs=[['invoice','billing document'],['automobile','car'],['lodging','accommodation'],['garbage','waste'],['مركبة','سيارة'],['نفقة','مصروف'],['طقس','جو'],['مأوى','مسكن']];
+        publish(e,...pairs[i]);
+      }
+    }});
   }
 }
 
@@ -158,6 +166,24 @@ sample({id:'budget-dense-en',group:'budget',locale:'en',ask:'Winter timber stora
   for(let i=0;i<16;i++)add(e,'project',p.id,p.brief,'GOLD_MATCH_71 '+p.brief+' details of approved storage '.repeat(80));
 }});
 
+if(enhanced){
+ for(const [locale,ask,alias] of [['ar','مخفر','مركز الشرطة'],['en','pavement','sidewalk']]){
+  sample({id:'new-glossary-'+locale,group:'enhancement',locale,ask,absent:['FOREIGN_CANARY'],setup(e,p){
+   publish(e,ask,alias);add(e,'project',p.id,alias,alias+' GOLD_MATCH_71');
+   const wrong=project('outside-'+locale,ask);e.plan(wrong,'office');
+   add(e,'project',wrong.id,alias,alias+' FOREIGN_CANARY');
+  }});
+  sample({id:'new-unapproved-'+locale,group:'enhancement',locale,ask,keep:null,absent:['PENDING_CANDIDATE'],setup(e,p){
+   e.knowledge.saveGlossary(ask,[alias]);add(e,'project',p.id,alias,alias+' PENDING_CANDIDATE');
+  }});
+  sample({id:'new-supersession-'+locale,group:'enhancement',locale,ask,absent:['RETIRED_LIMIT_73'],setup(e,p){
+   const old=at('2026-01-01T00:00:00.000Z',()=>add(e,'project',p.id,ask,ask+' RETIRED_LIMIT_73'));
+   const cur=at('2026-02-01T00:00:00.000Z',()=>add(e,'project',p.id,ask,ask+' GOLD_MATCH_71'));
+   e.knowledge.supersede(old.id,old.rev,cur.id,cur.rev);
+  }});
+ }
+}
+
 function stats(items){
   const times=items.flatMap(x=>x.samplesMs);
   const positive=items.filter(r=>r.expected.required!==null);
@@ -174,10 +200,10 @@ function stats(items){
 assert(rows.length>=30);
 const groups=Object.fromEntries([...new Set(rows.map(r=>r.group))].map(group=>[group,stats(rows.filter(r=>r.group===group))]));
 const strict=rows.filter(r=>r.group!=='synonym');
-const report={ mode:'FTS5 local-only in-memory synthetic corpus; no Ollama or generated-code execution',
+const report={ enhanced, mode:'FTS5 local-only in-memory synthetic corpus; no Ollama or generated-code execution',
   repeatCount:repeats, node:process.version, sqlite:process.versions.sqlite ?? null,
   groups, strict:stats(strict), perLocale:Object.fromEntries(['ar','en'].map(locale=>[locale,stats(rows.filter(r=>r.locale===locale))])),
-  releaseGatePass:strict.every(r=>r.correct)&&rows.every(r=>r.observed.forbiddenHits===0),
+  releaseGatePass:strict.every(r=>r.correct)&&rows.every(r=>r.observed.forbiddenHits===0)&&(!enhanced||rows.filter(r=>r.group==='synonym').every(r=>r.correct)),
   fixtures:rows.map(({samplesMs,...r})=>({...r,p95Ms:percentile(samplesMs,0.95)})) };
 console.log(JSON.stringify(report,null,2));
 if(!report.releaseGatePass)process.exitCode=1;

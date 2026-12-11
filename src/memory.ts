@@ -33,7 +33,7 @@ function cleanText(raw:unknown,max:number,field:string){
 }
 function folded(s:string){return s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/\u0640/g,'').replace(/ى/g,'ي');}
 function words(s:string,max=24){return [...new Set((folded(s.slice(0,8000)).match(/[\p{L}\p{N}]{2,40}/gu)||[]).filter(x=>!STOP.has(x)))].slice(0,max);}
-function query(s:string){const tokens=words(s);return {tokens,match:tokens.map(x=>'"'+x+'"').join(' OR ')};}
+
 function enumValue<T extends string>(v:unknown,allowed:readonly T[],name:string):T{
   if(typeof v!=='string'||!allowed.includes(v as T))throw Error('Invalid knowledge '+name);return v as T;
 }
@@ -48,6 +48,8 @@ export class KnowledgeStore {
       source TEXT NOT NULL,reference TEXT NOT NULL,sourceAt TEXT NOT NULL,confidence TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','approved')),rev INTEGER NOT NULL,
       createdAt TEXT NOT NULL,updatedAt TEXT NOT NULL,approvedAt TEXT,searchTitle TEXT NOT NULL,searchBody TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS memory_scope_lookup ON memory_notes(scope,scopeId,status,updatedAt);
+      CREATE TABLE IF NOT EXISTS memory_glossary(term TEXT PRIMARY KEY,forms TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','approved')),rev INTEGER NOT NULL,updatedAt TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS memory_replaced(oldId TEXT PRIMARY KEY,newId TEXT NOT NULL,at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS memory_audit(seq INTEGER PRIMARY KEY,noteId TEXT NOT NULL,scope TEXT NOT NULL,scopeId TEXT NOT NULL,rev INTEGER NOT NULL,event TEXT NOT NULL,at TEXT NOT NULL);
       CREATE VIRTUAL TABLE IF NOT EXISTS nexus_memory_fts USING fts5(searchTitle,searchBody,content='memory_notes',content_rowid='rowid',tokenize='unicode61');
       CREATE TRIGGER IF NOT EXISTS memory_fts_ai AFTER INSERT ON memory_notes WHEN new.status='approved' BEGIN
@@ -65,6 +67,63 @@ export class KnowledgeStore {
     if(typeof id!=='string'||!this.validScope(scope,id))throw Error('Unknown or unavailable knowledge scope');return {scope,scopeId:id};}
   private tx<T>(f:()=>T):T {this.ensure();this.db.exec('BEGIN IMMEDIATE');try{const v=f();this.db.exec('COMMIT');return v;}catch(e){this.db.exec('ROLLBACK');throw e;}}
   private event(n:MemoryNote,event:string){this.db.prepare('INSERT INTO memory_audit(noteId,scope,scopeId,rev,event,at) VALUES(?,?,?,?,?,?)').run(n.id,n.scope,n.scopeId,n.rev,event,new Date().toISOString());}
+  private term(input:unknown):string {
+    const raw=cleanText(input,60,'glossary phrase');
+    const normalized=folded(raw).replace(/\s+/g,' ').trim();
+    if(!/^[\p{L}\p{N}]{2,30}(?: [\p{L}\p{N}]{2,30}){0,2}$/u.test(normalized))throw Error('Use one to three words per glossary phrase');
+    return normalized;
+  }
+  glossaryList(){this.ensure();return this.db.prepare('SELECT * FROM memory_glossary ORDER BY term LIMIT 100').all().map(r=>({term:String(r.term),forms:JSON.parse(String(r.forms)) as string[],status:String(r.status),rev:Number(r.rev),updatedAt:String(r.updatedAt)}));}
+  saveGlossary(head:unknown,input:unknown,expected?:number){
+    const term=this.term(head);
+    if(!Array.isArray(input)||input.length<1||input.length>6)throw Error('Use 1–6 alternative forms');
+    const forms=[...new Set(input.map(v=>this.term(v)))];
+    if(forms.length!==input.length||forms.includes(term))throw Error('Glossary forms must be distinct from the headword');
+    this.tx(()=>{
+      const current=this.db.prepare('SELECT rev FROM memory_glossary WHERE term=?').get(term);
+      if(current?current.rev!==expected:expected!==undefined)throw Error('Glossary entry changed; reopen it');
+      if(!current&&Number(this.db.prepare('SELECT COUNT(*) AS n FROM memory_glossary').get()?.n)>=100)throw Error('Glossary limit reached');
+      const rev=current?Number(current.rev)+1:1;
+      this.db.prepare("INSERT INTO memory_glossary VALUES(?,?,'pending',?,?) ON CONFLICT(term) DO UPDATE SET forms=excluded.forms,status='pending',rev=excluded.rev,updatedAt=excluded.updatedAt")
+        .run(term,JSON.stringify(forms),rev,new Date().toISOString());
+    });
+  }
+  approveGlossary(raw:string,rev:number){
+    const term=this.term(raw);
+    this.tx(()=>{
+      if(this.db.prepare("UPDATE memory_glossary SET status='approved',updatedAt=? WHERE term=? AND rev=? AND status='pending'").run(new Date().toISOString(),term,rev).changes!==1)throw Error('Glossary entry changed or already approved');
+    });
+  }
+  revokeGlossary(raw:string,rev:number){
+    const term=this.term(raw);
+    this.tx(()=>{
+      if(this.db.prepare("UPDATE memory_glossary SET status='pending',rev=rev+1,updatedAt=? WHERE term=? AND rev=? AND status='approved'").run(new Date().toISOString(),term,rev).changes!==1)throw Error('Glossary entry changed or is not active');
+    });
+  }
+  private query(ask:string){
+    const tokens=words(ask);
+    // Match whole normalized phrases, never recursively expand aliases, and never pass query syntax through.
+    const normalized=' '+(folded(ask.slice(0,8000)).match(/[\p{L}\p{N}]+/gu)||[]).join(' ')+' ';
+    const expansion=new Set<string>();
+    for(const r of this.db.prepare("SELECT term,forms FROM memory_glossary WHERE status='approved' ORDER BY term LIMIT 100").all()){
+      const group=[String(r.term),...JSON.parse(String(r.forms)) as string[]];
+      if(!group.some(f=>normalized.includes(' '+f+' ')))continue;
+      for(const f of group){if(!normalized.includes(' '+f+' ')&&expansion.size<6)expansion.add(f);}
+      if(expansion.size>=6)break;
+    }
+    const extra=[...expansion];
+    return {tokens:[...tokens,...extra],match:[...tokens,...extra].map(s=>'"'+s+'"').join(' OR ')};
+  }
+  replacement(id:string){this.ensure();return this.db.prepare('SELECT newId,at FROM memory_replaced WHERE oldId=?').get(id);}
+  supersede(oldId:string,oldRev:number,newId:string,newRev:number){
+    return this.tx(()=>{
+      const old=this.owned(oldId,oldRev),next=this.owned(newId,newRev);
+      if(oldId===newId||old.scope!==next.scope||old.scopeId!==next.scopeId||old.status!=='approved'||next.status!=='approved'||this.replacement(oldId)||this.replacement(newId))throw Error('Replacement requires two active approved notes in the same scope');
+      if(!['decision','policy','standard','requirement','change'].includes(old.kind)||next.kind!==old.kind||next.createdAt<old.createdAt)throw Error('Replace with a newer note of the same decision or policy kind');
+      this.db.prepare('INSERT INTO memory_replaced VALUES(?,?,?)').run(oldId,newId,new Date().toISOString());
+      this.event(old,'superseded_by_owner');this.event(next,'supersession_confirmed');
+    });
+  }
   create(input:unknown,hostOrigin?:{at:string;reference:string}):MemoryNote {
     if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid knowledge note');
     const x=input as Record<string,unknown>,address=this.scope(x.scope,x.scopeId);
@@ -90,11 +149,11 @@ export class KnowledgeStore {
     const title=cleanText(raw.title,120,'title'),body=cleanText(raw.body,2800,'body');
     cleanText(title+'\n'+body,2925,'content');
     const confidence=enumValue(raw.confidence,['low','medium','high'] as const,'confidence');
-    return this.tx(()=>{const old=this.owned(id,rev);cleanText(title+'\n'+body+'\n'+old.reference,3105,'content');const now=new Date().toISOString();this.db.prepare("UPDATE memory_notes SET title=?,body=?,confidence=?,searchTitle=?,searchBody=?,status='pending',rev=rev+1,updatedAt=?,approvedAt=NULL WHERE id=?").run(title,body,confidence,folded(title),folded(body),now,id);
+    return this.tx(()=>{const old=this.owned(id,rev);if(this.replacement(id))throw Error('Superseded knowledge is historical and cannot be edited');cleanText(title+'\n'+body+'\n'+old.reference,3105,'content');const now=new Date().toISOString();this.db.prepare("UPDATE memory_notes SET title=?,body=?,confidence=?,searchTitle=?,searchBody=?,status='pending',rev=rev+1,updatedAt=?,approvedAt=NULL WHERE id=?").run(title,body,confidence,folded(title),folded(body),now,id);
       const n=this.owned(id,rev+1);this.event(n,'edited_pending');return n;});
   }
   approve(id:string,rev:number):MemoryNote{
-    return this.tx(()=>{const n=this.owned(id,rev);if(n.status!=='pending')throw Error('Only pending revisions can be approved');
+    return this.tx(()=>{const n=this.owned(id,rev);if(n.status!=='pending'||this.replacement(id))throw Error('Only pending, unsuperseded revisions can be approved');
       this.db.prepare("UPDATE memory_notes SET status='approved',approvedAt=? WHERE id=?").run(new Date().toISOString(),id);
       const approved=this.owned(id,rev);this.event(approved,'approved_by_owner');return approved;});
   }
@@ -104,21 +163,21 @@ export class KnowledgeStore {
   list(scope:Scope,scopeId:string,find=''):MemoryNote[]{
     this.ensure();this.scope(scope,scopeId);
     if(!find.trim())return this.db.prepare('SELECT '+COLS+' FROM memory_notes m WHERE scope=? AND scopeId=? ORDER BY updatedAt DESC,id LIMIT 80').all(scope,scopeId).map(row);
-    const q=query(find);if(!q.match)return [];
-    return this.db.prepare('SELECT '+COLS+' FROM nexus_memory_fts JOIN memory_notes m ON m.rowid=nexus_memory_fts.rowid WHERE nexus_memory_fts MATCH ? AND m.scope=? AND m.scopeId=? AND m.status=\'approved\' ORDER BY m.updatedAt DESC,m.id LIMIT 80').all(q.match,scope,scopeId).map(row);
+    const q=this.query(find);if(!q.match)return [];
+    return this.db.prepare('SELECT '+COLS+' FROM nexus_memory_fts JOIN memory_notes m ON m.rowid=nexus_memory_fts.rowid WHERE nexus_memory_fts MATCH ? AND m.scope=? AND m.scopeId=? AND m.status=\'approved\' AND NOT EXISTS(SELECT 1 FROM memory_replaced r WHERE r.oldId=m.id) ORDER BY m.updatedAt DESC,m.id LIMIT 80').all(q.match,scope,scopeId).map(row);
   }
   exportScope(scope:Scope,scopeId:string){
     this.ensure();this.scope(scope,scopeId);
-    const records=this.db.prepare('SELECT '+COLS+" FROM memory_notes m WHERE scope=? AND scopeId=? AND status='approved' ORDER BY updatedAt DESC,id LIMIT 1001").all(scope,scopeId).map(row);
+    const records=this.db.prepare('SELECT '+COLS+" FROM memory_notes m WHERE scope=? AND scopeId=? AND status='approved' AND NOT EXISTS(SELECT 1 FROM memory_replaced r WHERE r.oldId=m.id) ORDER BY updatedAt DESC,id LIMIT 1001").all(scope,scopeId).map(row);
     if(records.length>1000)throw Error('Scope exceeds 1,000 entries; no partial export');
     return {version:1,scope,scopeId,exportedAt:new Date().toISOString(),notes:records};
   }
   retrieve(access:MemoryAccess,ask:string):{notes:MemorySnippet[];bytes:number} {
     const empty={notes:[],bytes:2};
     if(!this.available||!this.validAccess(access)||!this.validScope('project',access.projectId)||!this.validScope('employee',access.employeeId)||!this.validScope('department',access.department))return empty;
-    const q=query(ask);if(!q.match)return empty;
+    const q=this.query(ask);if(!q.match)return empty;
     const candidates=this.db.prepare('SELECT '+COLS+` FROM nexus_memory_fts JOIN memory_notes m ON m.rowid=nexus_memory_fts.rowid
-      WHERE nexus_memory_fts MATCH ? AND m.status='approved' AND
+      WHERE nexus_memory_fts MATCH ? AND m.status='approved' AND NOT EXISTS(SELECT 1 FROM memory_replaced r WHERE r.oldId=m.id) AND
        ((m.scope='company' AND m.scopeId='company') OR (m.scope='project' AND m.scopeId=?) OR
         (m.scope='employee' AND m.scopeId=?) OR (m.scope='department' AND m.scopeId=?))
       ORDER BY m.updatedAt DESC,m.id LIMIT 48`).all(q.match,access.projectId,access.employeeId,access.department).map(row);
@@ -140,7 +199,7 @@ export class KnowledgeStore {
   }
   backup(){
     this.ensure();
-    const notes=this.db.prepare('SELECT '+COLS+' FROM memory_notes m ORDER BY id LIMIT 1001').all().map(row);
+    const notes=this.db.prepare('SELECT '+COLS+' FROM memory_notes m WHERE NOT EXISTS(SELECT 1 FROM memory_replaced r WHERE r.oldId=m.id) ORDER BY id LIMIT 1001').all().map(row);
     if(notes.length>1000)throw Error('Backup exceeds the 1,000-note limit; no partial backup');
     const payload={format:'nexus-memory-v1',createdAt:new Date().toISOString(),notes};
     return {payload,sha256:backupDigest(payload)};
