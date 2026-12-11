@@ -1,0 +1,32 @@
+name: NEXUS V1.0 RC3 macOS diagnostic
+on:
+  push:
+    branches: [diag/nexus-v10-rc3-macos]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.0'
+      - name: Rebuild exact frozen RC3 package
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/nexus-native-tools" @vscode/test-electron@2.5.2
+          npm run package -- --out "$RUNNER_TEMP/nexus-v10-rc3.vsix"
+          python3 scripts/normalize-vsix.py --portable "$RUNNER_TEMP/nexus-v10-rc3.vsix"
+      - name: Check frozen SHA and diagnose the native Extension Host
+        shell: bash
+        env:
+          NEXUS_REFERENCE_VSIX_SHA256: e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a
+        run: |
+          export NEXUS_VSCODE_TEST_PREFIX="$RUNNER_TEMP/nexus-native-tools"
+          node scripts/rc3-native-smoke.cjs "$RUNNER_TEMP/nexus-v10-rc3.vsix"

@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, "..");
 const version = "1.105.1";
 const vsix = path.resolve(process.argv[2] ?? "nexus-v10-rc3.vsix");
 const id = "nexus-local.nexus-ai-os";
-function exec(file, args, env) {
+function exec(file, args, env, limit = 180000) {
   return new Promise((resolve, reject) => {
     const grouped = process.platform !== "win32";
     const child = spawn(file, args, { cwd: root, env, stdio: "inherit", detached: grouped });
@@ -22,17 +22,35 @@ function exec(file, args, env) {
       } catch (error) {
         if (error.code !== "ESRCH") console.warn(`Native child timeout cleanup: ${error.code}`);
       }
-    }, 180000);
+    }, limit);
     child.once("exit", (code, signal) => {
       clearTimeout(timer);
       code === 0 && !timedOut ? resolve()
-        : reject(new Error(`${path.basename(file)} ${timedOut ? "timed out after 180s" : `exited with ${code ?? signal}`}`));
+        : reject(new Error(`${path.basename(file)} ${timedOut ? `timed out after ${limit / 1000}s` : `exited with ${code ?? signal}`}`));
     });
     child.once("error", (error) => { clearTimeout(timer); reject(error); });
   });
 }
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+function diagnose(profile, marker) {
+  const points = fs.existsSync(marker) ? fs.readFileSync(marker, "utf8").trim() : "(none: the test module did not write its first marker)";
+  console.warn(`macOS trusted checkpoints:\n${points}`);
+  const logs = path.join(profile, "logs");
+  if (!fs.existsSync(logs)) return;
+  const scan = (dir, left) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory() && left > 0) return scan(file, left - 1);
+    return entry.isFile() && /^(exthost|renderer|main)\.log$/.test(entry.name) ? [file] : [];
+  });
+  for (const file of scan(logs, 4).slice(-6)) {
+    const lines = fs.readFileSync(file, "utf8").trim().split("\n")
+      .filter((line) => /error|fail|activat|resource|test|ipc|ready|extension host/i.test(line))
+      .filter((line) => !/token|password|credential|authorization|https?:\/\//i.test(line))
+      .slice(-12).join("\n").slice(-3000);
+    console.warn(`macOS synthetic profile log ${path.relative(logs, file)}:\n${lines}`);
+  }
+}
 async function main() {
   assert.ok(fs.existsSync(vsix), "VSIX file not found");
   const commit = git("rev-parse", "HEAD");
@@ -117,7 +135,11 @@ async function main() {
       for (const phase of ["create", "reopen"]) {
         const report = path.join(modeRoot, phase + ".json");
         console.log(`Native stage: ${mode}/${phase}; profile path UTF-8 bytes: ${Buffer.byteLength(profile)}`);
-        await exec(executable, [
+        const mac = process.platform === "darwin";
+        const marker = path.join(modeRoot, phase + ".checkpoints");
+        if (mac) fs.writeFileSync(marker, "launcher: spawning native app\n", { mode: 0o600 });
+        try {
+          await exec(executable, [
           ...storage, "--new-window", "--skip-welcome", "--skip-release-notes",
           `--extensionDevelopmentPath=${mode === "installed" ? driver : root}`,
           `--extensionTestsPath=${path.join(root, "tests/native/rc3-extension-host.cjs")}`,
@@ -128,8 +150,17 @@ async function main() {
           NEXUS_NATIVE_EXPECT_MAIN_SHA: mainSHA, NEXUS_NATIVE_EXPECT_VSCODE: version,
           NEXUS_NATIVE_PROJECT_ID: state?.projectId ?? "",
           NEXUS_NATIVE_FIXTURE: process.platform === "linux" ? "ui" : "store",
-        });
-        assert.ok(fs.existsSync(report), `No native completion marker for ${mode}/${phase}`);
+          ...(mac ? { NEXUS_NATIVE_CHECKPOINT: marker } : {}),
+        }, mac ? 55000 : 180000);
+          assert.ok(fs.existsSync(report), `No native completion marker for ${mode}/${phase}`);
+        } catch (error) {
+          if (mac) {
+            try { diagnose(profile, marker); } catch (diagnosticError) {
+              console.warn(`Could not collect synthetic profile diagnostics: ${diagnosticError.code ?? diagnosticError.message}`);
+            }
+          }
+          throw error;
+        }
         const entry = JSON.parse(fs.readFileSync(report, "utf8"));
         assert.equal(entry.mode, mode);
         assert.equal(entry.phase, phase);
