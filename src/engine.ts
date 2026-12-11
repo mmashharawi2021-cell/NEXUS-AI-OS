@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { ROLES, type Project } from './core';
 import { assessOutput, roleGuidance, type Language } from './specialists';
 import type { Inventory } from './inventory';
+import { Workforce, WORKFORCE_LIMITS } from './workforce';
 import { KnowledgeStore, type MemoryAccess, type Scope } from './memory';
 import { acceptancePlan, checkText, MAX_QUALITY_RUNS, sha256, STATIC_POLICY, type AcceptancePlan } from './quality';
 
@@ -90,7 +91,7 @@ export class OllamaProvider implements Provider {
   }
 }
 export class Engine {
-  private db:DatabaseSync;readonly knowledge:KnowledgeStore;private controller:AbortController|null=null;private correcting=false;private correctionCancelled=false;
+  private db:DatabaseSync;readonly knowledge:KnowledgeStore;readonly workforce:Workforce;private controller:AbortController|null=null;private correcting=false;private correctionCancelled=false;
   constructor(path:string,private projectLookup?:(id:string)=>Project|undefined){if(path!==':memory:')mkdirSync(dirname(path),{recursive:true});this.db=new DatabaseSync(path);this.db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS employees(id TEXT PRIMARY KEY,role TEXT NOT NULL UNIQUE,name TEXT NOT NULL,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,project_id TEXT NOT NULL,role TEXT NOT NULL,title TEXT NOT NULL,kind TEXT NOT NULL,ordinal INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('queued','running','review','accepted','blocked')),attempts INTEGER NOT NULL DEFAULT 0,output TEXT,error TEXT,lease TEXT,expires INTEGER,model TEXT,UNIQUE(project_id,ordinal));
@@ -104,31 +105,52 @@ export class Engine {
   `);this.tx(()=>{
       if(!this.db.prepare('PRAGMA table_info(tasks)').all().some(c=>c.name==='feedback'))this.db.exec('ALTER TABLE tasks ADD COLUMN feedback TEXT');
       const columns=this.db.prepare('PRAGMA table_info(workflow_events)').all().map(c=>c.name);
-      for(const [name,type] of [['actor','TEXT'],['role','TEXT'],['model','TEXT'],['attempt','INTEGER']])if(!columns.includes(name))this.db.exec('ALTER TABLE workflow_events ADD COLUMN '+name+' '+type);
+      for(const [name,type] of [['actor','TEXT'],['role','TEXT'],['model','TEXT'],['attempt','INTEGER'],['staff_id','TEXT']])if(!columns.includes(name))this.db.exec('ALTER TABLE workflow_events ADD COLUMN '+name+' '+type);
     });
+    this.workforce=new Workforce(this.db,id=>this.projectLookup?!!this.projectLookup(id)&&this.projectLookup(id)?.status!=='archived':!!this.db.prepare('SELECT 1 FROM tasks WHERE project_id=? LIMIT 1').get(id));
     this.knowledge=new KnowledgeStore(this.db,(scope,id)=>this.validKnowledgeScope(scope,id),access=>this.validKnowledgeAccess(access));
   }
   private validKnowledgeScope(scope:Scope,id:string){
     switch(scope){
       case 'company':return id==='company';
-      case 'department':return ROLES.some(r=>r[1]===id);
-      case 'employee':return !!this.db.prepare('SELECT 1 FROM employees WHERE id=?').get(id);
+      case 'department':return !!this.workforce.department(id);
+      case 'employee':return !!this.workforce.staff(id);
       case 'project':return this.projectLookup?!!this.projectLookup(id):!!this.db.prepare('SELECT 1 FROM tasks WHERE project_id=? LIMIT 1').get(id);
       default:return false;
     }
   }
   private validKnowledgeAccess(access:MemoryAccess){
     if(this.projectLookup&&this.projectLookup(access.projectId)?.status==='archived')return false;
-    const match=this.db.prepare('SELECT e.role FROM employees e JOIN tasks t ON t.role=e.role WHERE t.project_id=? AND e.id=?').get(access.projectId,access.employeeId);
-    return !!match&&ROLES.some(r=>r[0]===match.role&&r[1]===access.department);
+    const staff=this.workforce.staff(access.employeeId);
+    const actual=staff&&this.workforce.principal(access.projectId,staff.role);
+    return !!actual&&actual.id===access.employeeId&&actual.dept===access.department;
   }
   memoryFor(project:Project,role:string){
     const canonical=this.projectLookup?this.projectLookup(project.id):project;
     if(!canonical||canonical.status==='archived')return {notes:[],bytes:2};
-    const specialist=ROLES.find(r=>r[0]===role);
-    const assigned=this.db.prepare('SELECT e.id,t.title FROM tasks t JOIN employees e ON e.role=t.role WHERE t.project_id=? AND t.role=?').get(canonical.id,role);
-    if(!specialist||!assigned)return {notes:[],bytes:2};
-    return this.knowledge.retrieve({projectId:canonical.id,employeeId:String(assigned.id),department:specialist[1]},canonical.brief+' '+String(assigned.title));
+    const principal=this.workforce.principal(canonical.id,role);
+    const assigned=this.db.prepare('SELECT title FROM tasks WHERE project_id=? AND role=?').get(canonical.id,role);
+    if(!principal||!assigned)return {notes:[],bytes:2};
+    return this.knowledge.retrieve({projectId:canonical.id,employeeId:principal.id,department:principal.dept},canonical.brief+' '+String(assigned.title));
+  }
+  async runHiringProbe(id:string,provider:Provider){
+    if(this.controller||this.correcting)throw Error('One active model job per host');
+    if(provider.extraSpendUsd!==0)throw Error('Only local zero-spend models are permitted');
+    const request=this.workforce.beginProbe(id,provider.id);
+    const ctrl=new AbortController();this.controller=ctrl;
+    const timer=setTimeout(()=>ctrl.abort(new Error('Hiring probe timeout')),WORKFORCE_LIMITS.probeMs);
+    try{
+      const {CAPABILITY_FIXTURES,capabilityChecks}=await import('./model-eval');
+      const fixture=CAPABILITY_FIXTURES.find(f=>f.role===request.role);
+      if(!fixture)throw Error('Missing role fixture');
+      const value=await provider.generate(fixture.prompt,ctrl.signal,fixture.kind);
+      if(ctrl.signal.aborted)throw ctrl.signal.reason;
+      if(typeof value!=='string'||Buffer.byteLength(value)>MAX_OUTPUT)throw Error('Invalid proficiency response');
+      return this.workforce.finishProbe(request.id,request.rev,capabilityChecks(fixture,value));
+    }catch(e){
+      const reason=ctrl.signal.aborted?(ctrl.signal.reason?.message==='Cancelled by owner'?'cancelled':'timeout'):'provider-error';
+      return this.workforce.finishProbe(request.id,request.rev,[],reason);
+    }finally{clearTimeout(timer);this.controller=null;}
   }
   stageWorkflowMemory(project:Project,eventId:number,draft:{title:unknown;body:unknown}){
     if(!Number.isSafeInteger(eventId)||eventId<1)throw Error('Invalid workflow source');
@@ -147,13 +169,13 @@ export class Engine {
   private tx<T>(f:()=>T):T{this.db.exec('BEGIN IMMEDIATE');try{const v=f();this.db.exec('COMMIT');return v;}catch(e){this.db.exec('ROLLBACK');throw e;}}
   private event(project:string,task:string|null,type:string,detail:string,actor:'system'|'owner'|'specialist'='system'){
     const row=task?this.db.prepare('SELECT role,model,attempts FROM tasks WHERE id=? AND project_id=?').get(task,project):undefined;
-    this.db.prepare('INSERT INTO workflow_events(project_id,task_id,type,detail,at,actor,role,model,attempt) VALUES(?,?,?,?,?,?,?,?,?)')
-      .run(project,task,type,detail.slice(0,500),new Date().toISOString(),actor,row?.role??null,row?.model??null,row?.attempts??null);
+    this.db.prepare('INSERT INTO workflow_events(project_id,task_id,type,detail,at,actor,role,model,attempt,staff_id) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(project,task,type,detail.slice(0,500),new Date().toISOString(),actor,row?.role??null,row?.model??null,row?.attempts??null,task&&row?.role?(this.workforce.assigned(task)?.id??this.workforce.principal(project,String(row.role))?.id??null):null);
   }
-  plan(project:Project, mode:'legacy'|'office'|'verified-office'='legacy'){if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{if(this.tasks(project.id).length)throw Error('Workflow already exists');const emp=this.db.prepare('INSERT OR IGNORE INTO employees VALUES(?,?,?,?)');const insert=this.db.prepare('INSERT INTO tasks(id,project_id,role,title,kind,ordinal,status) VALUES(?,?,?,?,?,?,?)');const brief=project.brief;if(mode!=='legacy'&&this.inventory(project.id))throw Error('Inventory projects use the read-only workflow');if(mode!=='legacy')this.db.prepare('INSERT INTO office_projects VALUES(?)').run(project.id);if(mode==='verified-office')this.db.prepare('INSERT INTO verification_projects VALUES(?)').run(project.id);const specs=(this.inventory(project.id)?AUDIT_SPECS:mode!=='legacy'?OFFICE_SPECS:SPECS).filter(([role])=>!(mode==='legacy'&&role==='designer'&&/\b(cli|command.line|headless|library)\b/i.test(brief)&&!/\b(web|gui|frontend|dashboard)\b/i.test(brief)));for(const [i,[role,title,kind]] of specs.entries()){if(!ROLES_BY_ID.has(role))throw Error('Unknown role');emp.run(randomUUID(),role,ROLES.find(r=>r[0]===role)![3],new Date().toISOString());insert.run(randomUUID(),project.id,role,title,kind,i,'queued');}this.event(project.id,null,'workflow.planned','Sequential specialist gates selected from project brief');return this.tasks(project.id);});}
+  plan(project:Project, mode:'legacy'|'office'|'verified-office'='legacy'){if(project.status==='archived')throw Error('Archived project');return this.tx(()=>{if(this.tasks(project.id).length)throw Error('Workflow already exists');const emp=this.db.prepare('INSERT OR IGNORE INTO employees VALUES(?,?,?,?)');const insert=this.db.prepare('INSERT INTO tasks(id,project_id,role,title,kind,ordinal,status) VALUES(?,?,?,?,?,?,?)');const brief=project.brief;if(mode!=='legacy'&&this.inventory(project.id))throw Error('Inventory projects use the read-only workflow');if(mode!=='legacy')this.db.prepare('INSERT INTO office_projects VALUES(?)').run(project.id);if(mode==='verified-office')this.db.prepare('INSERT INTO verification_projects VALUES(?)').run(project.id);const specs=(this.inventory(project.id)?AUDIT_SPECS:mode!=='legacy'?OFFICE_SPECS:SPECS).filter(([role])=>!(mode==='legacy'&&role==='designer'&&/\b(cli|command.line|headless|library)\b/i.test(brief)&&!/\b(web|gui|frontend|dashboard)\b/i.test(brief)));for(const [i,[role,title,kind]] of specs.entries()){if(!ROLES_BY_ID.has(role))throw Error('Unknown role');emp.run(randomUUID(),role,ROLES.find(r=>r[0]===role)![3],new Date().toISOString());insert.run(randomUUID(),project.id,role,title,kind,i,'queued');}this.workforce.syncLegacy();this.event(project.id,null,'workflow.planned','Sequential specialist gates selected from project brief');return this.tasks(project.id);});}
   tasks(projectId:string):Task[]{return this.db.prepare('SELECT * FROM tasks WHERE project_id=? ORDER BY ordinal').all(projectId) as unknown as Task[];}
   employees(){return this.db.prepare('SELECT * FROM employees ORDER BY role').all();}
-  snapshot(){return {employees:this.employees(),tasks:this.db.prepare('SELECT id,project_id,role,title,kind,ordinal,status,attempts,error,model,feedback FROM tasks ORDER BY project_id,ordinal').all(),events:this.db.prepare('SELECT * FROM workflow_events ORDER BY seq DESC LIMIT 50').all(),auditProjects:this.db.prepare('SELECT project_id FROM project_context').all().map(r=>r.project_id),qaProjects:this.qualityOverview()};}
+  snapshot(){return {employees:this.employees(),tasks:this.db.prepare('SELECT id,project_id,role,title,kind,ordinal,status,attempts,error,model,feedback FROM tasks ORDER BY project_id,ordinal').all(),events:this.db.prepare('SELECT * FROM workflow_events ORDER BY seq DESC LIMIT 50').all(),auditProjects:this.db.prepare('SELECT project_id FROM project_context').all().map(r=>r.project_id),qaProjects:this.qualityOverview(),workforce:this.workforce.snapshot()};}
   recoverInterrupted(projectId:string):number {
     return this.tx(()=>{
       const expired=this.db.prepare("SELECT id FROM tasks WHERE project_id=? AND status='running' AND expires<=?").all(projectId,Date.now());
@@ -164,7 +186,7 @@ export class Engine {
       return expired.length;
     });
   }
-  private claim(project:Project,provider:Provider):Task {if(project.status==='archived')throw Error('Archived project');if(provider.extraSpendUsd!==0)throw Error('Provider blocked by zero-spend policy');this.recoverInterrupted(project.id);const now=Date.now();return this.tx(()=>{const t=this.tasks(project.id).find(t=>t.status!=='accepted');if(!t)throw Error('No pending task');if(t.status!=='queued')throw Error('Next task requires review, retry, or completion of active run');if(t.attempts>=MAX_ATTEMPTS)throw Error('Retry limit reached');const lease=randomUUID();this.db.prepare("UPDATE tasks SET status='running',attempts=attempts+1,lease=?,expires=?,model=?,error=NULL WHERE id=?").run(lease,now+LEASE,provider.id,t.id);this.event(project.id,t.id,'task.started',provider.id,'specialist');return {...t,status:'running',lease,expires:now+LEASE,attempts:t.attempts+1,model:provider.id};});}
+  private claim(project:Project,provider:Provider):Task {if(project.status==='archived')throw Error('Archived project');if(provider.extraSpendUsd!==0)throw Error('Provider blocked by zero-spend policy');this.recoverInterrupted(project.id);const now=Date.now();return this.tx(()=>{if(this.db.prepare("SELECT 1 FROM tasks WHERE status='running' LIMIT 1").get()||this.db.prepare("SELECT 1 FROM org_requests WHERE status='testing' LIMIT 1").get())throw Error('An active model job already owns the local database');const t=this.tasks(project.id).find(t=>t.status!=='accepted');if(!t)throw Error('No pending task');if(t.status!=='queued')throw Error('Next task requires review, retry, or completion of active run');if(t.attempts>=MAX_ATTEMPTS)throw Error('Retry limit reached');const principal=this.workforce.principal(project.id,t.role);if(!principal)throw Error('Task has no active employee');if(principal.model&&provider.id!=='ollama:'+principal.model)throw Error('This task requires the employee’s tested local model');const lease=randomUUID();this.db.prepare("UPDATE tasks SET status='running',attempts=attempts+1,lease=?,expires=?,model=?,error=NULL WHERE id=?").run(lease,now+LEASE,provider.id,t.id);this.event(project.id,t.id,'task.started',provider.id,'specialist');return {...t,status:'running',lease,expires:now+LEASE,attempts:t.attempts+1,model:provider.id};});}
   async runNext(project:Project,provider:Provider,language:Language='ar',profile?:CompanyProfile):Promise<Task>{if(this.correcting)throw Error('Automatic correction is active');return this.executeNext(project,provider,language,profile);}
   async runWithCorrection(project:Project,provider:Provider,language:Language='ar',onUpdate:()=>void=()=>{},profile?:CompanyProfile):Promise<Task>{if(this.correcting||this.controller)throw Error('One active run per extension host');this.correcting=true;this.correctionCancelled=false;try{let task=await this.executeNext(project,provider,language,profile);onUpdate();while(!this.correctionCancelled&&task.status==='blocked'&&task.error==='Structural quality gate failed'&&task.attempts<MAX_ATTEMPTS){this.retry(project,task.id,undefined,'system');const run=this.executeNext(project,provider,language,profile);onUpdate();task=await run;onUpdate();}return task;}finally{this.correcting=false;}}
   private async executeNext(project:Project,provider:Provider,language:Language,profile?:CompanyProfile):Promise<Task>{if(this.controller)throw Error('One active run per extension host');const task=this.claim(project,provider);const ctrl=new AbortController();this.controller=ctrl;const timer=setTimeout(()=>ctrl.abort(new Error('Local model request timed out')),LEASE-10000);try{

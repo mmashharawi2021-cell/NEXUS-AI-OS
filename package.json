@@ -2,7 +2,7 @@
   "name": "nexus-ai-os",
   "displayName": "NEXUS AI OS",
   "description": "Local-first AI team workflow with owner-reviewed project generation.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "publisher": "nexus-local",
   "private": true,
   "engines": {
@@ -54,6 +54,10 @@
       {
         "command": "nexus.manageMemory",
         "title": "NEXUS: Manage Organizational Memory"
+      },
+      {
+        "command": "nexus.manageWorkforce",
+        "title": "NEXUS: Manage Workforce"
       }
     ],
     "viewsContainers": {

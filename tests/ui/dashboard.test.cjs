@@ -22,10 +22,10 @@ const routes={
   '/':['text/html; charset=utf-8',shell],
   '/bridge.js':['text/javascript; charset=utf-8','window.acquireVsCodeApi = () => ({ postMessage: message => window.fixtureHost(message) });'],
   '/dashboard.js':['text/javascript; charset=utf-8',readFileSync(join(root,'media/dashboard.js'))],
-  '/dashboard.css':['text/css; charset=utf-8',readFileSync(join(root,'media/dashboard.css'))]
+  '/dashboard.css':['text/css; charset=utf-8',Buffer.concat([readFileSync(join(root,'media/dashboard.css')),Buffer.from('\n@media (prefers-color-scheme: dark){:root{--vscode-sideBar-background:rgb(19,23,28);--vscode-foreground:rgb(238,238,239)}}')])]
 };
 
-async function harness(t){
+async function harness(t,org=false){
   const browser=await chromium.launch({
     channel:process.env.NEXUS_CHROMIUM_CHANNEL||undefined,
     executablePath:process.env.NEXUS_CHROMIUM_EXECUTABLE||undefined,
@@ -34,6 +34,14 @@ async function harness(t){
   t.after(()=>browser.close());
   const db=new Store(':memory:');
   const engine=new Engine(':memory:');
+  if(org){
+    const project=db.createProject({name:'Harbor workforce fixture',brief:'Harbor permits',autonomy:1});
+    engine.plan(project,'verified-office');
+    const director=engine.workforce.snapshot().staff.find(x=>x.role==='analyst');
+    engine.workforce.setManager(director.dept,director.id,true);
+    engine.workforce.propose(director.id,project.id,{name:'Trusted hiring fixture',role:'analyst',model:'fixture:local',skills:['qa']});
+    engine.workforce.makeTeam(project.id,'Harbor temp crew',[director.id]);
+  }
   const server=createServer((req,res)=>{
     const item=req.method==='GET'&&Object.hasOwn(routes,req.url)?routes[req.url]:null;
     if(!item){res.writeHead(404).end();return;}
@@ -118,7 +126,7 @@ test('authored office fixture binds project, approvals, correction and delivery 
   await b('Accept').click();
   for(let i=0;i<3;i++){await b('Run next task').click();await b('Accept').click();}
   const qa=b('Run static acceptance');
-  if(/^0\.[67]\./.test(require('../../package.json').version)||process.env.NEXUS_REQUIRE_V06_UI==='1'){
+  if(/^0\.[678]\./.test(require('../../package.json').version)||process.env.NEXUS_REQUIRE_V06_UI==='1'){
     await qa.waitFor();
     assert.equal(await b('Export untested source').count(),0);
     await qa.click();
@@ -137,5 +145,22 @@ test('authored office fixture binds project, approvals, correction and delivery 
   assert(messages.some(m=>m.type==='compare'));
   assert(messages.some(m=>m.type==='review'&&m.accept===false));
   assert.equal(await page.locator('[data-status=accepted]').count(),4);
+  assert.deepEqual(errors,[]);
+});
+
+
+test('workforce renders organization, pending proposals and temporary team in Arabic and English with host dark theme', {timeout:30000}, async t=>{
+  const {page,messages,errors}=await harness(t,true);
+  await button(page,'إدارة الفريق').click();
+  await page.getByRole('heading',{name:'الهيكل التنظيمي'}).waitFor();
+  await page.getByRole('heading',{name:'طلبات التوظيف المفتوحة (1)'}).waitFor();
+  await page.getByRole('heading',{name:'Harbor temp crew'}).waitFor();
+  await page.emulateMedia({colorScheme:'dark'});
+  // Simulate the theme variables provided by a dark VS Code webview, not native activation.
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(19, 23, 28)');
+  await button(page,'EN').click();await page.getByRole('heading',{name:'Organizational chart'}).waitFor();
+  await page.getByRole('heading',{name:'Open hiring requests (1)'}).waitFor();
+  await page.getByRole('heading',{name:'Trusted hiring fixture'}).waitFor();
+  await button(page,'Manage workforce').click();assert(messages.some(m=>m.type==='workforceManage'));
   assert.deepEqual(errors,[]);
 });
