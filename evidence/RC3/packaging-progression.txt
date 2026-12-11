@@ -1,0 +1,6 @@
+RC2 lock baseline: VSCE 3.9.2, 7 moderate npm audit entries (build/dev dependency chain).
+Trial A: official VSCE 4.1.1, 2 moderate entries (VSCE upstream via minimatch).
+Trial B: VSCE 4.1.1 with scoped override of its direct minimatch to 11.0.12, 0 npm audit entries.
+Trial A vs B normalized entry contents: identical except extension/package.json's overrides property.
+RC3 final: locked --ignore-scripts install, 0 reported in npm audit; still test package on each target.
+No dependency introduced to application runtime, no force audit fix, no distribution license modification.

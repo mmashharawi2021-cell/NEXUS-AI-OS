@@ -1,0 +1,8 @@
+Exact RC3 source tree: 2fef0fba42e94a665389b0dc6a71c829d44d0c19
+Main RC3 run: 48880202078
+Source commit: d102338412312afc88ff7d411cc6c0fe5d25502d
+Portable package SHA-256: e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a
+Linux job 150319629240: exact native source and installed verification success, including reopen and encrypted recovery in both profiles.
+Windows job 150319629272: exact native source and installed verification success, including reopen and encrypted recovery in both profiles. OS ACL not asserted.
+macOS job 150319629307: package SHA matched, native host started but timeout after 180s. Not passed.
+Focused macOS diagnostics: diag/nexus-v10-rc3-macos b29a0dae927dc6c000871373528ac387a093278c / run 48881127999. Changes are only build/test harness files excluded from VSIX; check actual diagnosis separately.

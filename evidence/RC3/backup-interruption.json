@@ -1,0 +1,21 @@
+{
+  "method": "SIGKILL at atomic publication boundary of synthetic subprocess",
+  "backupStage": {
+    "recognized": 1,
+    "unknown": 0,
+    "truncated": false,
+    "platformPrivateMode": "posix-mode"
+  },
+  "restoreStage": {
+    "recognized": 1,
+    "unknown": 0,
+    "truncated": false,
+    "platformPrivateMode": "posix-mode"
+  },
+  "noPartialBackup": true,
+  "noPartialRestore": true,
+  "originalReadable": true,
+  "scannerDeletesNothing": true,
+  "os": "linux",
+  "powerLossTest": false
+}

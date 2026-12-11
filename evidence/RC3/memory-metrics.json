@@ -1,0 +1,894 @@
+{
+  "bge-m3": {
+    "model": "bge-m3",
+    "splitDigest": {
+      "calibration": "7834067276316bc8dda345022ae1b603c7b0a0c38d1476fd6ba382ea77b4b3df",
+      "acceptance": "71ad85b597bc1d4702f8fc1a259a82227f5d38aeb50a7e7ffd6f53059f1c8931"
+    },
+    "thresholds": {
+      "dense": {
+        "threshold": 0.624045500682221,
+        "metrics": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "hybrid": {
+        "threshold": 0.624045500682221,
+        "metrics": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        }
+      }
+    },
+    "gate": {
+      "maxFpr": 0.1,
+      "maxNearMissFpr": 0.2,
+      "deltaRecall": 0.1,
+      "deltaMrr": 0.05
+    },
+    "isolationPass": true,
+    "aclChecks": {
+      "fts5": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "denseBefore": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "dense": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "hybridBefore": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "hybrid": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      }
+    },
+    "release": {
+      "dense": {
+        "pass": false,
+        "recallGain": -0.48214285714285715,
+        "mrrGain": -0.3958333333333333
+      },
+      "hybrid": {
+        "pass": false,
+        "recallGain": -0.5,
+        "mrrGain": -0.41369047619047616
+      }
+    },
+    "metrics": {
+      "calibration": {
+        "fts5": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 16,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 9,
+          "falsePositiveRate": 0.5625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 8,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 1
+        },
+        "denseBefore": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 16,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 16,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 8,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 8
+        },
+        "dense": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 16,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 16,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 8,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 8
+        },
+        "hybrid": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "acceptance": {
+        "fts5": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 47,
+          "recallAt4": 0.8392857142857143,
+          "mrrAt4": 0.7529761904761905,
+          "falsePositives": 41,
+          "falsePositiveRate": 0.7321428571428571,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 32,
+          "nearMissFalsePositiveRate": 0.8888888888888888,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 9
+        },
+        "denseBefore": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 56,
+          "recallAt4": 1,
+          "mrrAt4": 0.9866071428571429,
+          "falsePositives": 56,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 36,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 20
+        },
+        "dense": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 20,
+          "recallAt4": 0.35714285714285715,
+          "mrrAt4": 0.35714285714285715,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.017857142857142856,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.027777777777777776,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 56,
+          "recallAt4": 1,
+          "mrrAt4": 0.9389880952380951,
+          "falsePositives": 56,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 36,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 20
+        },
+        "hybrid": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 19,
+          "recallAt4": 0.3392857142857143,
+          "mrrAt4": 0.3392857142857143,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.017857142857142856,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.027777777777777776,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "acceptance-ar": {
+        "fts5": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 22,
+          "recallAt4": 0.7857142857142857,
+          "mrrAt4": 0.7202380952380951,
+          "falsePositives": 17,
+          "falsePositiveRate": 0.6071428571428571,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 14,
+          "nearMissFalsePositiveRate": 0.8235294117647058,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 3
+        },
+        "denseBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 0.9732142857142857,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 17,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 11
+        },
+        "dense": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 7,
+          "recallAt4": 0.25,
+          "mrrAt4": 0.25,
+          "falsePositives": 0,
+          "falsePositiveRate": 0,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 0,
+          "nearMissFalsePositiveRate": 0,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 0.9136904761904763,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 17,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 11
+        },
+        "hybrid": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 7,
+          "recallAt4": 0.25,
+          "mrrAt4": 0.25,
+          "falsePositives": 0,
+          "falsePositiveRate": 0,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 0,
+          "nearMissFalsePositiveRate": 0,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "acceptance-en": {
+        "fts5": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 25,
+          "recallAt4": 0.8928571428571429,
+          "mrrAt4": 0.7857142857142857,
+          "falsePositives": 24,
+          "falsePositiveRate": 0.8571428571428571,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 18,
+          "nearMissFalsePositiveRate": 0.9473684210526315,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 6
+        },
+        "denseBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 19,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 9
+        },
+        "dense": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 13,
+          "recallAt4": 0.4642857142857143,
+          "mrrAt4": 0.4642857142857143,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.03571428571428571,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.05263157894736842,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 0.9642857142857143,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 19,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 9
+        },
+        "hybrid": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 12,
+          "recallAt4": 0.42857142857142855,
+          "mrrAt4": 0.42857142857142855,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.03571428571428571,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.05263157894736842,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 0
+        }
+      }
+    },
+    "timing": {
+      "coldMs": 5436.183537,
+      "fts5": {
+        "count": 152,
+        "sumMs": 148.6024070000094,
+        "p50Ms": 0.9008340000000317,
+        "p95Ms": 1.3405350000030012
+      },
+      "indexBatches": {
+        "count": 10,
+        "sumMs": 9955.492143,
+        "p50Ms": 1083.601106,
+        "p95Ms": 1213.2951510000003
+      },
+      "queryEmbed": {
+        "count": 146,
+        "sumMs": 23468.383769000004,
+        "p50Ms": 159.18217100000038,
+        "p95Ms": 199.91637100000298
+      },
+      "denseRank": {
+        "count": 146,
+        "sumMs": 23.21173200001067,
+        "p50Ms": 0.1191690000014205,
+        "p95Ms": 0.24815400000079535
+      },
+      "rrf": {
+        "count": 146,
+        "sumMs": 7.77396199998293,
+        "p50Ms": 0.008441999998467509,
+        "p95Ms": 0.04546899999695597
+      },
+      "scopedFilter": {
+        "count": 152,
+        "sumMs": 33.927250000026106,
+        "p50Ms": 0.1809319999993022,
+        "p95Ms": 0.32011100000090664
+      }
+    },
+    "resources": {
+      "vectorCount": 74,
+      "vectorDimension": 1024,
+      "vectorBytes": 303104,
+      "clientMaxRssKiB": 86892
+    }
+  },
+  "paraphrase-multilingual": {
+    "model": "paraphrase-multilingual:278m",
+    "splitDigest": {
+      "calibration": "7834067276316bc8dda345022ae1b603c7b0a0c38d1476fd6ba382ea77b4b3df",
+      "acceptance": "71ad85b597bc1d4702f8fc1a259a82227f5d38aeb50a7e7ffd6f53059f1c8931"
+    },
+    "thresholds": {
+      "dense": {
+        "threshold": 0.6851124360914868,
+        "metrics": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "hybrid": {
+        "threshold": 0.6851124360914868,
+        "metrics": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        }
+      }
+    },
+    "gate": {
+      "maxFpr": 0.1,
+      "maxNearMissFpr": 0.2,
+      "deltaRecall": 0.1,
+      "deltaMrr": 0.05
+    },
+    "isolationPass": true,
+    "aclChecks": {
+      "fts5": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "denseBefore": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "dense": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 1
+      },
+      "hybridBefore": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 2
+      },
+      "hybrid": {
+        "visibilityFailures": 0,
+        "falsePositiveDenials": 0,
+        "authorizedHits": 1
+      }
+    },
+    "release": {
+      "dense": {
+        "pass": false,
+        "recallGain": -0.5714285714285714,
+        "mrrGain": -0.505952380952381
+      },
+      "hybrid": {
+        "pass": false,
+        "recallGain": -0.6071428571428571,
+        "mrrGain": -0.5416666666666667
+      }
+    },
+    "metrics": {
+      "calibration": {
+        "fts5": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 16,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 9,
+          "falsePositiveRate": 0.5625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 8,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 1
+        },
+        "denseBefore": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 16,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 16,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 8,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 8
+        },
+        "dense": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 16,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 16,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 8,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 8
+        },
+        "hybrid": {
+          "questions": 32,
+          "positive": 16,
+          "negative": 16,
+          "hits": 13,
+          "recallAt4": 0.8125,
+          "mrrAt4": 0.8125,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.0625,
+          "nearMissNegative": 8,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.125,
+          "unrelatedNegative": 8,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "acceptance": {
+        "fts5": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 46,
+          "recallAt4": 0.8214285714285714,
+          "mrrAt4": 0.755952380952381,
+          "falsePositives": 41,
+          "falsePositiveRate": 0.7321428571428571,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 32,
+          "nearMissFalsePositiveRate": 0.8888888888888888,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 9
+        },
+        "denseBefore": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 56,
+          "recallAt4": 1,
+          "mrrAt4": 0.9910714285714286,
+          "falsePositives": 56,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 36,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 20
+        },
+        "dense": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 14,
+          "recallAt4": 0.25,
+          "mrrAt4": 0.25,
+          "falsePositives": 4,
+          "falsePositiveRate": 0.07142857142857142,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 4,
+          "nearMissFalsePositiveRate": 0.1111111111111111,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 55,
+          "recallAt4": 0.9821428571428571,
+          "mrrAt4": 0.9345238095238094,
+          "falsePositives": 56,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 36,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 20
+        },
+        "hybrid": {
+          "questions": 112,
+          "positive": 56,
+          "negative": 56,
+          "hits": 12,
+          "recallAt4": 0.21428571428571427,
+          "mrrAt4": 0.21428571428571427,
+          "falsePositives": 3,
+          "falsePositiveRate": 0.05357142857142857,
+          "nearMissNegative": 36,
+          "nearMissFalsePositive": 3,
+          "nearMissFalsePositiveRate": 0.08333333333333333,
+          "unrelatedNegative": 20,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "acceptance-ar": {
+        "fts5": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 21,
+          "recallAt4": 0.75,
+          "mrrAt4": 0.7261904761904763,
+          "falsePositives": 17,
+          "falsePositiveRate": 0.6071428571428571,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 14,
+          "nearMissFalsePositiveRate": 0.8235294117647058,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 3
+        },
+        "denseBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 0.9821428571428571,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 17,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 11
+        },
+        "dense": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 2,
+          "recallAt4": 0.07142857142857142,
+          "mrrAt4": 0.07142857142857142,
+          "falsePositives": 1,
+          "falsePositiveRate": 0.03571428571428571,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 1,
+          "nearMissFalsePositiveRate": 0.058823529411764705,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 27,
+          "recallAt4": 0.9642857142857143,
+          "mrrAt4": 0.9047619047619049,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 17,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 11
+        },
+        "hybrid": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 1,
+          "recallAt4": 0.03571428571428571,
+          "mrrAt4": 0.03571428571428571,
+          "falsePositives": 0,
+          "falsePositiveRate": 0,
+          "nearMissNegative": 17,
+          "nearMissFalsePositive": 0,
+          "nearMissFalsePositiveRate": 0,
+          "unrelatedNegative": 11,
+          "unrelatedFalsePositive": 0
+        }
+      },
+      "acceptance-en": {
+        "fts5": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 25,
+          "recallAt4": 0.8928571428571429,
+          "mrrAt4": 0.7857142857142857,
+          "falsePositives": 24,
+          "falsePositiveRate": 0.8571428571428571,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 18,
+          "nearMissFalsePositiveRate": 0.9473684210526315,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 6
+        },
+        "denseBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 19,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 9
+        },
+        "dense": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 12,
+          "recallAt4": 0.42857142857142855,
+          "mrrAt4": 0.42857142857142855,
+          "falsePositives": 3,
+          "falsePositiveRate": 0.10714285714285714,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 3,
+          "nearMissFalsePositiveRate": 0.15789473684210525,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 0
+        },
+        "hybridBefore": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 28,
+          "recallAt4": 1,
+          "mrrAt4": 0.9642857142857143,
+          "falsePositives": 28,
+          "falsePositiveRate": 1,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 19,
+          "nearMissFalsePositiveRate": 1,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 9
+        },
+        "hybrid": {
+          "questions": 56,
+          "positive": 28,
+          "negative": 28,
+          "hits": 11,
+          "recallAt4": 0.39285714285714285,
+          "mrrAt4": 0.39285714285714285,
+          "falsePositives": 3,
+          "falsePositiveRate": 0.10714285714285714,
+          "nearMissNegative": 19,
+          "nearMissFalsePositive": 3,
+          "nearMissFalsePositiveRate": 0.15789473684210525,
+          "unrelatedNegative": 9,
+          "unrelatedFalsePositive": 0
+        }
+      }
+    },
+    "timing": {
+      "coldMs": 2464.3046050000003,
+      "fts5": {
+        "count": 152,
+        "sumMs": 155.1396370000166,
+        "p50Ms": 0.9046969999999419,
+        "p95Ms": 1.718786999999793
+      },
+      "indexBatches": {
+        "count": 10,
+        "sumMs": 3633.5027050000012,
+        "p50Ms": 391.83907100000033,
+        "p95Ms": 412.62095899999986
+      },
+      "queryEmbed": {
+        "count": 146,
+        "sumMs": 14901.671944999991,
+        "p50Ms": 98.37873399999808,
+        "p95Ms": 124.3133799999996
+      },
+      "denseRank": {
+        "count": 146,
+        "sumMs": 20.89149000000816,
+        "p50Ms": 0.1013120000006893,
+        "p95Ms": 0.44571799999994255
+      },
+      "rrf": {
+        "count": 146,
+        "sumMs": 8.392246000013984,
+        "p50Ms": 0.007712000000537955,
+        "p95Ms": 0.040089999998599524
+      },
+      "scopedFilter": {
+        "count": 152,
+        "sumMs": 33.77596199999152,
+        "p50Ms": 0.18149200000061683,
+        "p95Ms": 0.4153120000009949
+      }
+    },
+    "resources": {
+      "vectorCount": 74,
+      "vectorDimension": 768,
+      "vectorBytes": 227328,
+      "clientMaxRssKiB": 86216
+    }
+  }
+}

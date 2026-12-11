@@ -1,0 +1,113 @@
+{
+  "commit": "d102338412312afc88ff7d411cc6c0fe5d25502d",
+  "tree": "2fef0fba42e94a665389b0dc6a71c829d44d0c19",
+  "vsixSha256": "e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a",
+  "referenceSHA": "e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a",
+  "mainSHA": "fdbd75dd0c468298a441dec7cf968204d6c0aad47e5c45f28ba41527845d00da",
+  "versionExpected": "1.0.0-rc.3",
+  "platform": "linux",
+  "arch": "x64",
+  "run": "48880202078",
+  "attempt": "1",
+  "records": [
+    {
+      "mode": "development",
+      "phase": "create",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 2936,
+      "projectId": "ca17878a-75bf-4e93-85bc-8faa722089a6",
+      "workspaceTrusted": true,
+      "fixture": "ui",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "native UI draft creation"
+      ],
+      "backupRecovery": null,
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "development",
+      "phase": "reopen",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 3172,
+      "projectId": "ca17878a-75bf-4e93-85bc-8faa722089a6",
+      "workspaceTrusted": true,
+      "fixture": "ui",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "same project draft restored on fresh host"
+      ],
+      "backupRecovery": {
+        "restored": true,
+        "wrongPassphraseDenied": true,
+        "existingFileUnchanged": true,
+        "readonlyWritesDenied": true,
+        "publicModeDenied": true,
+        "permissions": "posix-private-parent-mode"
+      },
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "installed",
+      "phase": "create",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 3440,
+      "projectId": "828e8c52-bec2-4923-b2c0-9af504facd99",
+      "workspaceTrusted": true,
+      "fixture": "ui",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "native UI draft creation"
+      ],
+      "backupRecovery": null,
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "installed",
+      "phase": "reopen",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 3678,
+      "projectId": "828e8c52-bec2-4923-b2c0-9af504facd99",
+      "workspaceTrusted": true,
+      "fixture": "ui",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "same project draft restored on fresh host"
+      ],
+      "backupRecovery": {
+        "restored": true,
+        "wrongPassphraseDenied": true,
+        "existingFileUnchanged": true,
+        "readonlyWritesDenied": true,
+        "publicModeDenied": true,
+        "permissions": "posix-private-parent-mode"
+      },
+      "generatedCodeExecuted": false
+    }
+  ],
+  "jobId": 150319629240
+}

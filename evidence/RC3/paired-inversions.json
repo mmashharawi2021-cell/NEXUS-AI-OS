@@ -1,0 +1,25 @@
+{
+  "scope": "post-hoc measurement only; never used to select or adjust the gate",
+  "models": {
+    "bge-m3": {
+      "ar": {
+        "pairs": 17,
+        "negativeAtOrAbovePositive": 5
+      },
+      "en": {
+        "pairs": 19,
+        "negativeAtOrAbovePositive": 1
+      }
+    },
+    "paraphrase-multilingual": {
+      "ar": {
+        "pairs": 17,
+        "negativeAtOrAbovePositive": 7
+      },
+      "en": {
+        "pairs": 19,
+        "negativeAtOrAbovePositive": 4
+      }
+    }
+  }
+}

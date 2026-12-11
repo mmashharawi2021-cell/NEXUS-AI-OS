@@ -1,0 +1,113 @@
+{
+  "commit": "d102338412312afc88ff7d411cc6c0fe5d25502d",
+  "tree": "2fef0fba42e94a665389b0dc6a71c829d44d0c19",
+  "vsixSha256": "e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a",
+  "referenceSHA": "e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a",
+  "mainSHA": "fdbd75dd0c468298a441dec7cf968204d6c0aad47e5c45f28ba41527845d00da",
+  "versionExpected": "1.0.0-rc.3",
+  "platform": "win32",
+  "arch": "x64",
+  "run": "48880202078",
+  "attempt": "1",
+  "records": [
+    {
+      "mode": "development",
+      "phase": "create",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 3564,
+      "projectId": "660c6db9-0943-467b-b4c6-771316a967f9",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "trusted Store fixture; no native dialog input"
+      ],
+      "backupRecovery": null,
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "development",
+      "phase": "reopen",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 8592,
+      "projectId": "660c6db9-0943-467b-b4c6-771316a967f9",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "same project draft restored on fresh host"
+      ],
+      "backupRecovery": {
+        "restored": true,
+        "wrongPassphraseDenied": true,
+        "existingFileUnchanged": true,
+        "readonlyWritesDenied": true,
+        "publicModeDenied": null,
+        "permissions": "windows-acl-not-asserted"
+      },
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "installed",
+      "phase": "create",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 7028,
+      "projectId": "10afd13d-8b33-486f-bb4c-58cc8b58eca2",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "trusted Store fixture; no native dialog input"
+      ],
+      "backupRecovery": null,
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "installed",
+      "phase": "reopen",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.3",
+      "pid": 6736,
+      "projectId": "10afd13d-8b33-486f-bb4c-58cc8b58eca2",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "same project draft restored on fresh host"
+      ],
+      "backupRecovery": {
+        "restored": true,
+        "wrongPassphraseDenied": true,
+        "existingFileUnchanged": true,
+        "readonlyWritesDenied": true,
+        "publicModeDenied": null,
+        "permissions": "windows-acl-not-asserted"
+      },
+      "generatedCodeExecuted": false
+    }
+  ],
+  "jobId": 150319629272
+}

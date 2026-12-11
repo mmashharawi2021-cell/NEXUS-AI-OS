@@ -1,0 +1,6 @@
+Run 48880202078, job 150319629307, commit d102338412312afc88ff7d411cc6c0fe5d25502d.
+VSIX portable build succeeded. Actual macOS SHA-256 and Linux reference SHA-256 both e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a.
+Profile path: 37 UTF-8 bytes. The prior RC2 overlength IPC warning no longer appeared.
+At development/create the local Extension Host started and logged loading the development extension. No successful completion marker.
+Electron timed out after 180 seconds; true failure cause following startup not yet confirmed.
+No sandbox flag changed. Installed VSIX mode and recovery did not start on macOS in this run.

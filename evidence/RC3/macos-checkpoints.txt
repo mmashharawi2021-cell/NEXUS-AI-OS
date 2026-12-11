@@ -1,0 +1,12 @@
+Diagnostic branch diag/nexus-v10-rc3-macos, b29a0dae927dc6c000871373528ac387a093278c, run 48881127999.
+Exact VSIX bound to stable RC3 SHA-256 e463f92714ec771dc742d3940d094a2f8be1a5ef4767c144b9d20439b657113a.
+Observed trusted checkpoints under macOS development/create:
+- Native test module entered; dependencies loaded; run() entered.
+- Extension validated and activated.
+- Dashboard command returned; dashboard resolved; storage opened.
+- Synthetic fixture created or loaded; completion marker write reached.
+- Profile logs showed the Extension Host exiting with code 0 after renderer closed its MessagePort.
+Parent Electron process stayed alive and timed out at 55s. That run did not demonstrate reopen or installed-mode success.
+Follow-up diagnostic branch diag/nexus-v10-rc3-macos-quit, a2dd04eb0854dc7f1209a61e2a430b7d9fd51157, run 48881459289:
+Calls standard workbench.action.quit in the private synthetic profile after marker; guards and VSIX unchanged.
+Focused Mac quit diagnostics at 2026-12-11 21:40 UTC: queued (150323848075)
