@@ -2,10 +2,14 @@
 
 Local-first VS Code extension for owner-reviewed AI software work.
 
-**0.4 preview:** Four-station operations dashboard, company profile, approval inbox, and retry comparison backed by the SQLite workflow. Projects can still use the original specialist and read-only inventory flows. Local Ollama is required for live model runs; generated files are drafts and are never executed or published by the extension.
+**0.5 preview:** Structured Ollama JSON manifests for file-generation tasks, local validation, and bounded correction. The four-station dashboard and SQLite-backed owner approvals remain.
+
+**0.4 foundation:** Four-station operations dashboard, company profile, approval inbox, and retry comparison backed by the SQLite workflow. Projects can still use the original specialist and read-only inventory flows. Local Ollama is required for live model runs; generated files are drafts and are never executed or published by the extension.
 
 - Requirements: VS Code 1.105+ with a compatible Node 22.13+ extension host, plus an installed local Ollama model for real generation.
 - Setup: `npm ci`, then `npm test` and `npm run typecheck`.
-- Open in an Extension Development Host (F5), or package with `npm run package -- --out nexus-ai-os-0.4.0.vsix` and install that VSIX in VS Code.
+- Open in an Extension Development Host (F5), or package with `npm run package -- --out nexus-ai-os-0.5.0.vsix` and install that VSIX in VS Code.
 - [Arabic quick start and acceptance checks](docs/OPERATIONS_PREVIEW_AR.md)
 - [Prior 0.3 preview](docs/RELEASE_0.3.0_AR.md)
+- [Structured output and live smoke test (Arabic)](docs/STRUCTURED_OUTPUT_0.5_AR.md)
+- [Architecture decisions for review (Arabic)](docs/ARCHITECTURE_REVIEW_0.5_AR.md)

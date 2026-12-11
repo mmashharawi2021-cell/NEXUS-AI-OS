@@ -21,7 +21,7 @@ async function main() {
   let engine = new Engine(workflowPath);
   const event = (step, detail = {}) => console.log(JSON.stringify({step, ...detail}));
   try {
-    const project = db.createProject({name:'Engineering Studio Demo',brief:'Create one tiny offline HTML page named index.html for an engineering studio. A heading and two services only; no JS, links, remote assets, dependencies or install commands. For file generation return complete minimal HTML in one JSON file entry. For text stages write concise actionable reports.',autonomy:1});
+    const project = db.createProject({name:'Engineering Studio Demo',brief:'Create one tiny offline HTML page named index.html for an engineering studio. A heading and two services only; no JS, links, remote assets, dependencies or install commands. For file generation return complete minimal HTML in one JSON file entry. For text stages write one short paragraph of 45–90 words with two concrete checks; do not restate background. Use a short valid HTML page of at most 14 lines.',autonomy:1});
     const stage = async(role, automatic = false) => {
       const started = Date.now();
       const task = automatic ? await engine.runWithCorrection(project, provider, language, undefined, profile) : await engine.runNext(project, provider, language, profile);
@@ -35,7 +35,9 @@ async function main() {
     await assert.rejects(engine.runNext(project,provider), /requires review/);
     assert.throws(()=>engine.exportProject(project,dir), /gates/);
     if(nominalOnly){engine.review(project, first.id, true);}else{
-    const note = 'التصحيح المطلوب: أضف معيار قبول لاختبار فتح الصفحة بلا إنترنت، واكتب رمز التحقق NEXUS_OFFLINE_PROOF حرفيًا في التقرير.';
+    const note = language==='ar'
+      ? 'التصحيح المطلوب: أضف معيار قبول لاختبار فتح الصفحة بلا إنترنت، واكتب رمز التحقق NEXUS_OFFLINE_PROOF حرفيًا في التقرير.'
+      : 'Add a page-load check in airplane mode without internet; write the exact test ID NEXUS_OFFLINE_PROOF in that check.';
     assert(!first.output.includes('NEXUS_OFFLINE_PROOF'));
     engine.review(project, first.id, false, note);
     engine.close(); engine = new Engine(workflowPath);
@@ -47,8 +49,9 @@ async function main() {
     const revised = await stage('analyst');
     assert.notEqual(revised.output, first.output);
     const marker = revised.output.includes('NEXUS_OFFLINE_PROOF');
-    event('revision-check', {attempt:revised.attempts,requestedMarkerPresent:marker});
-    if (!marker) throw Error('Model did not incorporate the requested marker; no approval or delivery');
+    const offline = /airplane mode|no internet|without (an )?internet|offline|بلا إنترنت|دون إنترنت|عدم الاتصال|وضع الطيران/i.test(revised.output);
+    event('revision-check', {attempt:revised.attempts,requestedMarkerPresent:marker,offlineConditionPresent:offline});
+    if (!marker || !offline) throw Error('Model did not incorporate the requested marker; no approval or delivery');
     engine.review(project, revised.id, true);
     }
     engine.review(project, (await stage('designer')).id, true);
@@ -66,7 +69,7 @@ async function main() {
     engine.plan(stopped,'office');
     const live = engine.runNext(stopped,provider,'ar',profile);
     assert.equal(engine.tasks(stopped.id)[0].status,'running');
-    const timer = setTimeout(()=>engine.cancel(), 350);
+    const timer = setTimeout(()=>engine.cancel(), 1000);
     try { await assert.rejects(live, /cancelled by owner/i); } finally { clearTimeout(timer); }
     assert.deepEqual(engine.tasks(stopped.id).map(x=>x.status), ['blocked','queued','queued','queued']);
     assert(engine.snapshot().events.some(x=>x.type==='task.cancelled'&&x.project_id===stopped.id));
