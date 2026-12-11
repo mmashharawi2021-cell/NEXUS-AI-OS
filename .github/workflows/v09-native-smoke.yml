@@ -1,0 +1,33 @@
+name: NEXUS V0.9 Native VS Code
+on:
+  push:
+    branches: [feat/nexus-v09-operational-readiness]
+permissions:
+  contents: read
+concurrency:
+  group: nexus-v09-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install locked source dependencies and official VS Code downloader
+        run: |
+          npm ci --ignore-scripts
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/nexus-native-tools" @vscode/test-electron@2.5.2
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool
+      - name: Package trusted NEXUS extension
+        run: npm run package -- --out "$RUNNER_TEMP/nexus-v09.vsix"
+      - name: Test native Extension Host and installed VSIX (no generated code)
+        run: |
+          export NEXUS_VSCODE_TEST_PREFIX="$RUNNER_TEMP/nexus-native-tools"
+          xvfb-run -a -s "-screen 0 1280x800x24" node scripts/v09-native-smoke.cjs "$RUNNER_TEMP/nexus-v09.vsix"

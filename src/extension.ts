@@ -27,6 +27,7 @@ export function activate(context:vscode.ExtensionContext){
       const dest=await vscode.window.showSaveDialog({defaultUri:vscode.Uri.file('nexus-snapshot.json'),filters:{JSON:['json']},saveLabel:'Export local project metadata'});if(!dest)return;
       try{const snapshot=db.snapshot(10000);await vscode.workspace.fs.writeFile(dest,Buffer.from(JSON.stringify(snapshot,null,2),'utf8'));vscode.window.showInformationMessage(`NEXUS snapshot exported (${snapshot.events.length}/${snapshot.eventCount} events). Contains project metadata.`);}catch(e){vscode.window.showErrorMessage(String(e));}
     }));
+  return Object.freeze({readiness:()=>Object.freeze({dashboardResolved:dashboard?.isResolved()===true})});
 }
 async function chooseLocalModel(current:string,allowDefault=false):Promise<string|undefined>{
   const response=await fetch('http://127.0.0.1:11434/api/tags',{redirect:'error',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error('Ollama model list unavailable');const data=await response.json();if(!Array.isArray(data.models))throw Error('Invalid local model list');
@@ -36,6 +37,7 @@ async function chooseLocalModel(current:string,allowDefault=false):Promise<strin
 export function deactivate(){engine?.cancel();store?.close();store=undefined;dashboard=undefined;}
 class Dashboard implements vscode.WebviewViewProvider {
   private view?:vscode.WebviewView;
+  isResolved(){return !!this.view;}
   constructor(private context:vscode.ExtensionContext,private db:Store,private flow:Engine){}
   private profile(){return this.context.globalState.get<CompanyProfile>('nexus.companyProfile',DEFAULT_COMPANY_PROFILE);}
   private project(id:unknown):Project{const p=this.db.snapshot(1).projects.find(p=>p.id===id);if(!p)throw Error("Project not found");return p;}
