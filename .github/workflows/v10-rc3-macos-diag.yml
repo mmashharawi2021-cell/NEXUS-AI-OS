@@ -1,7 +1,7 @@
 name: NEXUS V1.0 RC3 macOS diagnostic
 on:
   push:
-    branches: [diag/nexus-v10-rc3-macos]
+    branches: [diag/nexus-v10-rc3-macos-quit]
 permissions:
   contents: read
 jobs:

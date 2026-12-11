@@ -124,5 +124,11 @@ async function run() {
         : "same project draft restored on fresh host"],
     backupRecovery, generatedCodeExecuted: false,
   }));
+  if (process.platform === 'darwin') {
+    // macOS can close the last test window while leaving the app running.
+    // Quit only this already-validated synthetic own profile after publishing its marker.
+    checkpoint("requesting built-in app quit");
+    await vscode.commands.executeCommand("workbench.action.quit");
+  }
 }
 module.exports = { run };
