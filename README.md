@@ -2,7 +2,9 @@
 
 Local-first VS Code extension for owner-reviewed AI software work.
 
-**0.8 preview:** Local organization and temporary project teams, scoped manager proposals, owner-approved hiring with role probes, and checksummed memory backups. Generated-code execution remains blocked.
+**0.9 preview:** Native VS Code verification workflow, reviewed glossary and decision replacement, operational measurements, and a disabled integration catalog. Generated-code execution remains blocked.
+
+**0.8 foundation:** Local organization and temporary project teams, scoped manager proposals, owner-approved hiring with role probes, and checksummed memory backups. Generated-code execution remains blocked.
 
 **0.7 foundation:** Owner-reviewed organizational memory with SQLite FTS5, project/employee/department/company scope, bounded local retrieval and provenance. It preserves V0.6 gates and does not enable generated-code execution.
 
@@ -14,7 +16,7 @@ Local-first VS Code extension for owner-reviewed AI software work.
 
 - Requirements: VS Code 1.105+ with a compatible Node 22.13+ extension host, plus an installed local Ollama model for real generation.
 - Setup: `npm ci`, then `npm test` and `npm run typecheck`.
-- Open in an Extension Development Host (F5), or package with `npm run package -- --out nexus-ai-os-0.8.0.vsix` and install that VSIX in VS Code.
+- Open in an Extension Development Host (F5), or package with `npm run package -- --out nexus-ai-os-0.9.0.vsix` and install that VSIX in VS Code.
 - [Arabic quick start and acceptance checks](docs/OPERATIONS_PREVIEW_AR.md)
 - [Prior 0.3 preview](docs/RELEASE_0.3.0_AR.md)
 - [Structured output and live smoke test (Arabic)](docs/STRUCTURED_OUTPUT_0.5_AR.md)
@@ -22,3 +24,6 @@ Local-first VS Code extension for owner-reviewed AI software work.
 - [V0.6 quality, audit, and isolation policy (Arabic)](docs/VERIFICATION_0.6_AR.md)
 - [V0.7 organizational memory and isolation (Arabic)](docs/ORGANIZATIONAL_MEMORY_0.7_AR.md)
 - [V0.8 workforce, authorization, and backup (Arabic)](docs/WORKFORCE_0.8_AR.md)
+- [Native VS Code verification (Arabic)](docs/V09_NATIVE_TEST_AR.md)
+- [V0.9 integration study (Arabic)](docs/V09_INTEGRATIONS_AR.md)
+- [V1.0 readiness gates and backup study (Arabic)](docs/V09_V1_READINESS_AR.md)

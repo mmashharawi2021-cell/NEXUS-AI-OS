@@ -126,7 +126,7 @@ test('authored office fixture binds project, approvals, correction and delivery 
   await b('Accept').click();
   for(let i=0;i<3;i++){await b('Run next task').click();await b('Accept').click();}
   const qa=b('Run static acceptance');
-  if(/^0\.[678]\./.test(require('../../package.json').version)||process.env.NEXUS_REQUIRE_V06_UI==='1'){
+  if(/^0\.[6789]\./.test(require('../../package.json').version)||process.env.NEXUS_REQUIRE_V06_UI==='1'){
     await qa.waitFor();
     assert.equal(await b('Export untested source').count(),0);
     await qa.click();
@@ -163,4 +163,16 @@ test('workforce renders organization, pending proposals and temporary team in Ar
   await page.getByRole('heading',{name:'Trusted hiring fixture'}).waitFor();
   await button(page,'Manage workforce').click();assert(messages.some(m=>m.type==='workforceManage'));
   assert.deepEqual(errors,[]);
+});
+
+
+test('V0.9 shows only owner review and monitoring intents for integrations', {timeout:30000}, async t=>{
+ const {page,messages,errors}=await harness(t);
+ await button(page,'EN').click();
+ await button(page,'Integration catalog').click();
+ await button(page,'Operational report').click();
+ assert(messages.some(m=>m.type==='integrations'));
+ assert(messages.some(m=>m.type==='operationsReport'));
+ assert(!messages.some(m=>m.type==='dispatch'));
+ assert.deepEqual(errors,[]);
 });

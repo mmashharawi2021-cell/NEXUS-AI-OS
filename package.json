@@ -58,6 +58,14 @@
       {
         "command": "nexus.manageWorkforce",
         "title": "NEXUS: Manage Workforce"
+      },
+      {
+        "command": "nexus.reviewIntegrations",
+        "title": "NEXUS: Review Disabled Integrations"
+      },
+      {
+        "command": "nexus.operationalReport",
+        "title": "NEXUS: Operational Report"
       }
     ],
     "viewsContainers": {

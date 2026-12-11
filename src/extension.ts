@@ -14,6 +14,19 @@ export function activate(context:vscode.ExtensionContext){
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('nexus.dashboard',dashboard),
     vscode.commands.registerCommand('nexus.configureLocal',async()=>{try{const current=context.globalState.get<string>('nexus.localModel','qwen2.5:3b');const name=await chooseLocalModel(current);if(!name)return;const yes=await vscode.window.showWarningMessage('أكد تعطيل سحابة Ollama (OLLAMA_NO_CLOUD=1) وإعادة تشغيل الخادم. / Confirm Ollama cloud is disabled and server restarted.',{modal:true},'Confirmed');if(yes!=='Confirmed')return;await context.globalState.update('nexus.localOnlyConfirmedV3',true);await context.globalState.update('nexus.localModel',name);dashboard?.refresh();}catch(e){vscode.window.showErrorMessage(String(e));}}),
     vscode.commands.registerCommand('nexus.configureRole',async()=>{try{const lang=db.settings().language;const role=await vscode.window.showQuickPick(ROLES.map(r=>({label:r[lang==='ar'?2:3],description:r[0],role:r[0]})),{placeHolder:'اختر تخصص الموظف / Select specialist'});if(!role)return;const mapping=context.globalState.get<Record<string,string>>('nexus.roleModels',{});const name=await chooseLocalModel(mapping[role.role]||context.globalState.get<string>('nexus.localModel',''),true);if(name===undefined)return;if(name==='')delete mapping[role.role];else mapping[role.role]=name;await context.globalState.update('nexus.roleModels',mapping);dashboard?.refresh();}catch(e){vscode.window.showErrorMessage(String(e));}}),
+    vscode.commands.registerCommand('nexus.reviewIntegrations',async()=>{
+      try{
+        const item=(await vscode.window.showQuickPick(flow.operations.registry().map(value=>({label:value.id,description:value.reviewedAt?'Reviewed · disabled':'Disabled',detail:value.permit,value})),{placeHolder:'Integration catalog (no transport) / سجل التكاملات المعطلة'}))?.value;
+        if(!item)return;
+        const reviewed=!item.reviewedAt;
+        const approval=await vscode.window.showWarningMessage(reviewed?'Record a desk review?':'Revoke desk review?',{modal:true,detail:item.id+' stays disabled. No credentials or network connection will be used. Denied: '+item.denied.join(', ')},'Record decision');
+        if(approval==='Record decision')flow.operations.review(item.id,item.revision,reviewed);
+      }catch(e){void vscode.window.showErrorMessage(e instanceof Error?e.message:'Integration review failed');}
+    }),
+    vscode.commands.registerCommand('nexus.operationalReport',async()=>{
+      const doc=await vscode.workspace.openTextDocument({language:'plaintext',content:JSON.stringify({usage:flow.operations.usage(),integrations:flow.operations.registry(),reviewAudit:flow.operations.toolAudit()},null,2)});
+      await vscode.window.showTextDocument(doc,{preview:true});
+    }),
     vscode.commands.registerCommand('nexus.manageWorkforce',async()=>{try{await manageWorkforce(db,flow,()=>context.globalState.get<boolean>('nexus.localOnlyConfirmedV3',false));dashboard?.refresh();}catch(e){void vscode.window.showErrorMessage(e instanceof Error?e.message:'Workforce operation failed');}}),
     vscode.commands.registerCommand('nexus.manageMemory',async()=>{try{await openMemory(db,flow);}catch(e){void vscode.window.showErrorMessage(e instanceof Error?e.message:'Knowledge operation failed');}}),
     vscode.commands.registerCommand('nexus.stop',()=>{flow.cancel();}),
@@ -57,6 +70,8 @@ class Dashboard implements vscode.WebviewViewProvider {
         case 'auditReport':{const report=this.flow.auditReport(this.project(m.id));const doc=await vscode.workspace.openTextDocument({content:report,language:'markdown'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'history':{if(typeof m.taskId!=='string')throw Error('Invalid task');const rows=this.flow.history(this.project(m.id).id,m.taskId);const doc=await vscode.workspace.openTextDocument({content:JSON.stringify(rows,null,2),language:'json'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'companyProfile':await this.context.globalState.update('nexus.companyProfile',companyProfile(m.profile??m));break;
+        case 'integrations':await vscode.commands.executeCommand('nexus.reviewIntegrations');break;
+        case 'operationsReport':await vscode.commands.executeCommand('nexus.operationalReport');break;
         case 'workforceManage':await vscode.commands.executeCommand('nexus.manageWorkforce');break;
         case 'memory':await vscode.commands.executeCommand('nexus.manageMemory');break;
         case 'officePlan':this.flow.plan(this.project(m.id),'verified-office');break;
