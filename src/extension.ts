@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
-import { createEncryptedBackup,restoreEncryptedBackup } from './rc1-backup';
+import { createEncryptedBackup,inspectBackupStaging,restoreEncryptedBackup } from './rc1-backup';
 import { Store, ROLES, type Project } from './core';
 import { scanInventory } from './inventory';
 import { openMemory } from './memory-ui';
@@ -39,8 +39,10 @@ export function activate(context:vscode.ExtensionContext){
       try{const r=await fetch('http://127.0.0.1:11434/api/version',{redirect:'error',signal:AbortSignal.timeout(3500)});
         service=r.ok?'Local endpoint responded; this does not prove cloud is disabled':'Local endpoint returned HTTP '+r.status;
       }catch{}
+      let staging:ReturnType<typeof inspectBackupStaging>|{status:string};
+      try{staging=inspectBackupStaging(context.globalStorageUri.fsPath);}catch{staging={status:'not available; verify the private storage directory'};}
       const doc=await vscode.workspace.openTextDocument({language:'plaintext',content:JSON.stringify({
-        localOllama:service,cloudDisabledConfirmation:context.globalState.get<boolean>('nexus.localOnlyConfirmedV3',false),
+        localOllama:service,backupStaging:staging,backupStagingNote:'Counts are read-only and may include an active operation. No files were changed.',cloudDisabledConfirmation:context.globalState.get<boolean>('nexus.localOnlyConfirmedV3',false),
         localModel:context.globalState.get<string>('nexus.localModel','')||'Not selected',
         generatedCodeExecution:'blocked',integrations:'disabled',recentResourceObservations:flow.operations.usage(),
         tasks:flow.diagnosticTaskCounts(),
@@ -66,7 +68,7 @@ export function activate(context:vscode.ExtensionContext){
       try{
         const src=(await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:true,canSelectFolders:false,filters:{'NEXUS encrypted backup':['nexusbak']}}))?.[0];if(!src||src.scheme!=='file')return;
         const dest=(await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:false,canSelectFolders:true,openLabel:'Select private parent folder'}))?.[0];if(!dest||dest.scheme!=='file')return;
-        const yes=await vscode.window.showWarningMessage('This creates an isolated, UNENCRYPTED local copy. Choose a private disk location. Live data will not be replaced and jobs will not start.',{modal:true},'Stage isolated copy');if(yes!=='Stage isolated copy')return;
+        const yes=await vscode.window.showWarningMessage('This creates an isolated, UNENCRYPTED local copy. Choose a private local disk directory (owner-only 0700 on Linux/macOS; check ACL on Windows). Live data will not be replaced and jobs will not start.',{modal:true},'Stage isolated copy');if(yes!=='Stage isolated copy')return;
         const password=await vscode.window.showInputBox({prompt:'عبارة مرور النسخة الاحتياطية / Backup passphrase',password:true});if(password===undefined)return;
         const result=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:'NEXUS: verifying isolated restore'},async()=>restoreEncryptedBackup({source:src.fsPath,destinationParent:dest.fsPath,password}));
         void vscode.window.showInformationMessage('NEXUS: verified isolated restore at '+result.folder);

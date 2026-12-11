@@ -2,7 +2,7 @@
   "name": "nexus-ai-os",
   "displayName": "NEXUS AI OS",
   "description": "Local-first AI team workflow with owner-reviewed project generation.",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "publisher": "nexus-local",
   "private": true,
   "engines": {
@@ -114,12 +114,17 @@
   "devDependencies": {
     "@types/node": "^22.13.0",
     "@types/vscode": "^1.105.0",
-    "@vscode/vsce": "^3.6.0",
+    "@vscode/vsce": "4.1.1",
     "playwright": "1.57.0",
     "typescript": "^5.8.3"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/mmashharawi2021-cell/NEXUS-AI-OS.git"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.12"
+    }
   }
 }
