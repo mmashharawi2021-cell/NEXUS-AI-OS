@@ -76,6 +76,9 @@ export class Store {
       const updated=now(); this.db.prepare('UPDATE projects SET status=?,updated_at=? WHERE id=?').run(target,updated,id);
       this.event('project.status_changed',id,{from:old.status,to:target});return {...old,status:target,updated_at:updated};});
   }
+  findProject(id:string):Project|undefined {
+    return this.db.prepare('SELECT * FROM projects WHERE id=?').get(id) as unknown as Project|undefined;
+  }
   snapshot(limit=50) {if(!Number.isInteger(limit)||limit<1||limit>10000) throw new Error('Invalid event limit');
     return {schemaVersion:1, version:(require('../package.json') as {version:string}).version,settings:this.settings(),companies:this.db.prepare('SELECT * FROM companies ORDER BY id').all(),roles:this.db.prepare('SELECT * FROM roles ORDER BY id').all(),projects:this.db.prepare('SELECT * FROM projects ORDER BY created_at DESC,id').all() as unknown as Project[],events:this.db.prepare('SELECT * FROM events ORDER BY seq DESC LIMIT ?').all(limit),eventCount:Number(this.db.prepare('SELECT COUNT(*) AS n FROM events').get()?.n)};}
   close(){this.db.close();}

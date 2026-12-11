@@ -2,16 +2,18 @@ import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 import { Store, ROLES, type Project } from './core';
 import { scanInventory } from './inventory';
+import { openMemory } from './memory-ui';
 import { Engine, OllamaProvider, companyProfile, DEFAULT_COMPANY_PROFILE, type CompanyProfile } from './engine';
 let store:Store|undefined;
 let dashboard:Dashboard|undefined;
 let engine:Engine|undefined;
 export function activate(context:vscode.ExtensionContext){
   try {store=new Store(vscode.Uri.joinPath(context.globalStorageUri,'nexus.sqlite').fsPath);} catch(e){vscode.window.showErrorMessage(`NEXUS could not open local SQLite storage. Requires a compatible Node 22+ extension host. ${String(e)}`);return;}
-  const db=store; try {engine=new Engine(vscode.Uri.joinPath(context.globalStorageUri,'workflow.sqlite').fsPath);} catch(e){db.close();store=undefined;vscode.window.showErrorMessage(String(e));return;} const flow=engine; dashboard=new Dashboard(context,db,flow);
+  const db=store; try {engine=new Engine(vscode.Uri.joinPath(context.globalStorageUri,'workflow.sqlite').fsPath,id=>db.findProject(id));} catch(e){db.close();store=undefined;vscode.window.showErrorMessage(String(e));return;} const flow=engine; dashboard=new Dashboard(context,db,flow);
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('nexus.dashboard',dashboard),
     vscode.commands.registerCommand('nexus.configureLocal',async()=>{try{const current=context.globalState.get<string>('nexus.localModel','qwen2.5:3b');const name=await chooseLocalModel(current);if(!name)return;const yes=await vscode.window.showWarningMessage('أكد تعطيل سحابة Ollama (OLLAMA_NO_CLOUD=1) وإعادة تشغيل الخادم. / Confirm Ollama cloud is disabled and server restarted.',{modal:true},'Confirmed');if(yes!=='Confirmed')return;await context.globalState.update('nexus.localOnlyConfirmedV3',true);await context.globalState.update('nexus.localModel',name);dashboard?.refresh();}catch(e){vscode.window.showErrorMessage(String(e));}}),
     vscode.commands.registerCommand('nexus.configureRole',async()=>{try{const lang=db.settings().language;const role=await vscode.window.showQuickPick(ROLES.map(r=>({label:r[lang==='ar'?2:3],description:r[0],role:r[0]})),{placeHolder:'اختر تخصص الموظف / Select specialist'});if(!role)return;const mapping=context.globalState.get<Record<string,string>>('nexus.roleModels',{});const name=await chooseLocalModel(mapping[role.role]||context.globalState.get<string>('nexus.localModel',''),true);if(name===undefined)return;if(name==='')delete mapping[role.role];else mapping[role.role]=name;await context.globalState.update('nexus.roleModels',mapping);dashboard?.refresh();}catch(e){vscode.window.showErrorMessage(String(e));}}),
+    vscode.commands.registerCommand('nexus.manageMemory',async()=>{try{await openMemory(db,flow);}catch(e){void vscode.window.showErrorMessage(e instanceof Error?e.message:'Knowledge operation failed');}}),
     vscode.commands.registerCommand('nexus.stop',()=>{flow.cancel();}),
     vscode.commands.registerCommand('nexus.open',()=>vscode.commands.executeCommand('nexus.dashboard.focus')),
     vscode.commands.registerCommand('nexus.createProject',async()=>{
@@ -51,6 +53,7 @@ class Dashboard implements vscode.WebviewViewProvider {
         case 'auditReport':{const report=this.flow.auditReport(this.project(m.id));const doc=await vscode.workspace.openTextDocument({content:report,language:'markdown'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'history':{if(typeof m.taskId!=='string')throw Error('Invalid task');const rows=this.flow.history(this.project(m.id).id,m.taskId);const doc=await vscode.workspace.openTextDocument({content:JSON.stringify(rows,null,2),language:'json'});await vscode.window.showTextDocument(doc,{preview:true});break;}
         case 'companyProfile':await this.context.globalState.update('nexus.companyProfile',companyProfile(m.profile??m));break;
+        case 'memory':await vscode.commands.executeCommand('nexus.manageMemory');break;
         case 'officePlan':this.flow.plan(this.project(m.id),'verified-office');break;
         case 'plan':this.flow.plan(this.project(m.id),'verified-office');break;
         case 'compare':{const p=this.project(m.id);if(typeof m.taskId!=='string')throw Error('Invalid task');const t=this.flow.tasks(p.id).find(r=>r.id===m.taskId);const prev=this.flow.history(p.id,m.taskId).find(r=>typeof r.output==='string'&&Number(r.attempt)<(t?.attempts??0));if(!t?.output||typeof prev?.output!=='string')throw Error('Two completed attempts are required');const language=t.kind==='files'?'json':'markdown';const a=await vscode.workspace.openTextDocument({content:prev.output,language});const b=await vscode.workspace.openTextDocument({content:t.output,language});await vscode.commands.executeCommand('vscode.diff',a.uri,b.uri,'NEXUS: Previous attempt ↔ Current attempt',{preview:true});break;}

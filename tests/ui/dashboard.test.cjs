@@ -79,7 +79,7 @@ async function harness(t){
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
 
 test('dashboard starts in Arabic RTL and switches at narrow widths', {timeout:30000}, async t=>{
-  const {page,errors}=await harness(t);
+  const {page,messages,errors}=await harness(t);
   await button(page,'EN').waitFor();
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   await page.setViewportSize({width:370,height:900});
@@ -87,6 +87,8 @@ test('dashboard starts in Arabic RTL and switches at narrow widths', {timeout:30
   await button(page,'EN').click();
   await button(page,'عربي').waitFor();
   assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
+  await button(page,'Manage NEXUS memory').click();
+  assert(messages.some(m=>m.type==='memory'));
   await button(page,'عربي').click();
   await button(page,'EN').waitFor();
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
@@ -116,7 +118,7 @@ test('authored office fixture binds project, approvals, correction and delivery 
   await b('Accept').click();
   for(let i=0;i<3;i++){await b('Run next task').click();await b('Accept').click();}
   const qa=b('Run static acceptance');
-  if(require('../../package.json').version.startsWith('0.6.')||process.env.NEXUS_REQUIRE_V06_UI==='1'){
+  if(/^0\.[67]\./.test(require('../../package.json').version)||process.env.NEXUS_REQUIRE_V06_UI==='1'){
     await qa.waitFor();
     assert.equal(await b('Export untested source').count(),0);
     await qa.click();
