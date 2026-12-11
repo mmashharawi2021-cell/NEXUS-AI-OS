@@ -1,0 +1,95 @@
+{
+  "commit": "a5e17b55a45f33ae70063471f13a798aae9f0092",
+  "tree": "60ed66d0d5d3db8cdfbb463aa3eb173ce2f9decf",
+  "vsixSha256": "4f90d82a1064ae0936561f3a9c8b62b80a7622b625670f2b94a592f4c312843c",
+  "referenceSHA": "4f90d82a1064ae0936561f3a9c8b62b80a7622b625670f2b94a592f4c312843c",
+  "mainSHA": "b99ae5cf5a14acfb44ab2e1262812b1349f8b790f093cdfe18ed4cd88579f7ec",
+  "versionExpected": "1.0.0-rc.2",
+  "platform": "win32",
+  "arch": "x64",
+  "run": "48877240497",
+  "attempt": "1",
+  "records": [
+    {
+      "mode": "development",
+      "phase": "create",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.2",
+      "pid": 6980,
+      "projectId": "c5e30668-0d64-4e34-9d79-96704e7ecaca",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "trusted Store fixture; no native dialog input"
+      ],
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "development",
+      "phase": "reopen",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.2",
+      "pid": 2236,
+      "projectId": "c5e30668-0d64-4e34-9d79-96704e7ecaca",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "same project draft restored on fresh host"
+      ],
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "installed",
+      "phase": "create",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.2",
+      "pid": 832,
+      "projectId": "e9579362-7c56-43cb-822d-9c91caf22e00",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "trusted Store fixture; no native dialog input"
+      ],
+      "generatedCodeExecuted": false
+    },
+    {
+      "mode": "installed",
+      "phase": "reopen",
+      "vscode": "1.105.1",
+      "node": "22.19.0",
+      "extension": "1.0.0-rc.2",
+      "pid": 8056,
+      "projectId": "e9579362-7c56-43cb-822d-9c91caf22e00",
+      "workspaceTrusted": true,
+      "fixture": "store",
+      "checks": [
+        "native activation",
+        "dashboard Webview resolved",
+        "SQLite integrity and FTS5",
+        "read-only SQLite connection rejects write",
+        "profile path includes space and Arabic",
+        "same project draft restored on fresh host"
+      ],
+      "generatedCodeExecuted": false
+    }
+  ],
+  "jobId": 150309308329
+}

@@ -1,0 +1,539 @@
+{
+  "bge-m3": {
+    "params": {
+      "num_thread": 4,
+      "num_ctx": 1024,
+      "rrfK": 60,
+      "topK": 4
+    },
+    "resources": {
+      "coldEmbedMs": 4099.958817,
+      "embedCalls": 123,
+      "embeddedDocs": 90,
+      "dimension": 1024,
+      "cacheVectorBytes": 368640,
+      "maxClientRssKB": 86852
+    },
+    "securityPass": true,
+    "metrics": {
+      "all": {
+        "lexical": {
+          "cases": 120,
+          "positives": 114,
+          "hits": 45,
+          "recallAt4": 0.39473684210526316,
+          "mrrAt4": 0.38596491228070173,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 120,
+          "positives": 114,
+          "hits": 113,
+          "recallAt4": 0.9912280701754386,
+          "mrrAt4": 0.9144736842105263,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 120,
+          "positives": 114,
+          "hits": 113,
+          "recallAt4": 0.9912280701754386,
+          "mrrAt4": 0.8516081871345029,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "new": {
+        "lexical": {
+          "cases": 64,
+          "positives": 64,
+          "hits": 19,
+          "recallAt4": 0.296875,
+          "mrrAt4": 0.28125,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 64,
+          "positives": 64,
+          "hits": 64,
+          "recallAt4": 1,
+          "mrrAt4": 0.953125,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 64,
+          "positives": 64,
+          "hits": 64,
+          "recallAt4": 1,
+          "mrrAt4": 0.8411458333333334,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "new-ar": {
+        "lexical": {
+          "cases": 32,
+          "positives": 32,
+          "hits": 6,
+          "recallAt4": 0.1875,
+          "mrrAt4": 0.171875,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 32,
+          "positives": 32,
+          "hits": 32,
+          "recallAt4": 1,
+          "mrrAt4": 0.9375,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 32,
+          "positives": 32,
+          "hits": 32,
+          "recallAt4": 1,
+          "mrrAt4": 0.8958333333333334,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "new-en": {
+        "lexical": {
+          "cases": 32,
+          "positives": 32,
+          "hits": 13,
+          "recallAt4": 0.40625,
+          "mrrAt4": 0.390625,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 32,
+          "positives": 32,
+          "hits": 32,
+          "recallAt4": 1,
+          "mrrAt4": 0.96875,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 32,
+          "positives": 32,
+          "hits": 32,
+          "recallAt4": 1,
+          "mrrAt4": 0.7864583333333334,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "rc1-holdout": {
+        "lexical": {
+          "cases": 24,
+          "positives": 24,
+          "hits": 0,
+          "recallAt4": 0,
+          "mrrAt4": 0,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 24,
+          "positives": 24,
+          "hits": 23,
+          "recallAt4": 0.9583333333333334,
+          "mrrAt4": 0.71875,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 24,
+          "positives": 24,
+          "hits": 23,
+          "recallAt4": 0.9583333333333334,
+          "mrrAt4": 0.71875,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "rc1-lexical": {
+        "lexical": {
+          "cases": 24,
+          "positives": 24,
+          "hits": 24,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 24,
+          "positives": 24,
+          "hits": 24,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 24,
+          "positives": 24,
+          "hits": 24,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "acl": {
+        "lexical": {
+          "cases": 8,
+          "positives": 2,
+          "hits": 2,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 8,
+          "positives": 2,
+          "hits": 2,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 8,
+          "positives": 2,
+          "hits": 2,
+          "recallAt4": 1,
+          "mrrAt4": 1,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      }
+    },
+    "timings": {
+      "docBatch": {
+        "count": 8,
+        "totalMs": 10694.218739000002,
+        "p50Ms": 1658.9638759999998,
+        "p95Ms": 1775.1124399999999
+      },
+      "lexical": {
+        "count": 120,
+        "totalMs": 108.27898199999254,
+        "p50Ms": 0.7859509999980219,
+        "p95Ms": 1.595737999999983
+      },
+      "encode": {
+        "count": 114,
+        "totalMs": 18213.128811,
+        "p50Ms": 167.13434399999824,
+        "p95Ms": 230.95846399999937
+      },
+      "denseRank": {
+        "count": 114,
+        "totalMs": 17.724418999981935,
+        "p50Ms": 0.11245899999994435,
+        "p95Ms": 0.4221250000009604
+      },
+      "hybridRank": {
+        "count": 114,
+        "totalMs": 8.9146679999958,
+        "p50Ms": 0.010236000001896173,
+        "p95Ms": 0.13419100000101025
+      }
+    }
+  },
+  "abstention-bge-m3": {
+    "params": {
+      "num_thread": 4,
+      "num_ctx": 1024,
+      "rrfK": 60,
+      "topK": 4
+    },
+    "resources": {
+      "coldEmbedMs": 3929.327329,
+      "embedCalls": 4,
+      "embeddedDocs": 6,
+      "dimension": 1024,
+      "cacheVectorBytes": 24576,
+      "maxClientRssKB": 85440
+    },
+    "securityPass": null,
+    "metrics": {
+      "all": {
+        "lexical": {
+          "cases": 2,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 2,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 2,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 2,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 2,
+          "forbiddenHits": 0
+        }
+      },
+      "new": {
+        "lexical": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "new-ar": {
+        "lexical": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "new-en": {
+        "lexical": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "rc1-holdout": {
+        "lexical": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "rc1-lexical": {
+        "lexical": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "acl": {
+        "lexical": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 0,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        }
+      },
+      "abstention": {
+        "lexical": {
+          "cases": 2,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 0,
+          "forbiddenHits": 0
+        },
+        "dense": {
+          "cases": 2,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 2,
+          "forbiddenHits": 0
+        },
+        "hybrid": {
+          "cases": 2,
+          "positives": 0,
+          "hits": 0,
+          "recallAt4": null,
+          "mrrAt4": null,
+          "falsePositiveNegatives": 2,
+          "forbiddenHits": 0
+        }
+      }
+    },
+    "timings": {
+      "docBatch": {
+        "count": 1,
+        "totalMs": 744.1992870000004,
+        "p50Ms": 744.1992870000004,
+        "p95Ms": 744.1992870000004
+      },
+      "lexical": {
+        "count": 2,
+        "totalMs": 3.6131399999994755,
+        "p50Ms": 1.348826999999801,
+        "p95Ms": 2.2643129999996745
+      },
+      "encode": {
+        "count": 2,
+        "totalMs": 374.153816,
+        "p50Ms": 173.32621400000062,
+        "p95Ms": 200.8276019999994
+      },
+      "denseRank": {
+        "count": 2,
+        "totalMs": 0.8586599999998725,
+        "p50Ms": 0.24442700000054174,
+        "p95Ms": 0.6142329999993308
+      },
+      "hybridRank": {
+        "count": 2,
+        "totalMs": 0.08405599999969127,
+        "p50Ms": 0.011978000000453903,
+        "p95Ms": 0.07207799999923736
+      }
+    }
+  }
+}
