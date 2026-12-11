@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
 export const MEMORY_SCOPES=['company','department','employee','project'] as const;
 export const MEMORY_KINDS=['policy','standard','decision','requirement','change','artifact','lesson'] as const;
@@ -138,5 +138,50 @@ export class KnowledgeStore {
     }
     return {notes,bytes:Buffer.byteLength(JSON.stringify(notes),'utf8')};
   }
+  backup(){
+    this.ensure();
+    const notes=this.db.prepare('SELECT '+COLS+' FROM memory_notes m ORDER BY id LIMIT 1001').all().map(row);
+    if(notes.length>1000)throw Error('Backup exceeds the 1,000-note limit; no partial backup');
+    const payload={format:'nexus-memory-v1',createdAt:new Date().toISOString(),notes};
+    return {payload,sha256:backupDigest(payload)};
+  }
+  restoreBackup(input:unknown):number {
+    this.ensure();
+    if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid memory backup');
+    const x=input as {payload?:Record<string,unknown>;sha256?:unknown};
+    const payload=x.payload;
+    if(!payload||payload.format!=='nexus-memory-v1'||!Array.isArray(payload.notes)||payload.notes.length>1000||
+      typeof x.sha256!=='string'||!Number.isFinite(Date.parse(String(payload.createdAt)))||
+      backupDigest(payload)!==x.sha256)throw Error('Invalid or damaged memory backup (SHA-256)');
+    const now=new Date().toISOString(),seen=new Set<string>();
+    const checks=payload.notes.map((item:unknown):MemoryNote=>{
+      if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid backup note');
+      const n=item as Record<string,unknown>;
+      const {scope,scopeId}=this.scope(n.scope,n.scopeId);
+      const id=String(n.id);
+      if(typeof n.id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)||seen.has(id))throw Error('Invalid or duplicate backup note identity');
+      seen.add(id);
+      const kind=enumValue(n.kind,MEMORY_KINDS,'kind');
+      const source=enumValue(n.source,['owner','workflow'] as const,'source');
+      if(source==='workflow'&&(scope!=='project'||!['lesson','artifact','decision','change'].includes(kind)))throw Error('Invalid backup workflow scope');
+      const title=cleanText(n.title,120,'title'),body=cleanText(n.body,2800,'body'),reference=cleanText(n.reference,180,'reference');
+      cleanText(title+'\n'+body+'\n'+reference,3105,'content');
+      const sourceAt=String(n.sourceAt),createdAt=String(n.createdAt),rev=Number(n.rev);
+      if(![sourceAt,createdAt].every(v=>Number.isFinite(Date.parse(v)))||typeof n.rev!=='number'||!Number.isSafeInteger(rev)||rev<1||rev>=Number.MAX_SAFE_INTEGER)throw Error('Invalid backup note revision or date');
+      return {scope,scopeId,id,kind,title,body,reference,source,sourceAt,confidence:'low',status:'pending',rev:rev+1,createdAt,updatedAt:now,approvedAt:null};
+    });
+    return this.tx(()=>{
+      if(this.db.prepare('SELECT 1 FROM memory_notes LIMIT 1').get())throw Error('Restore requires empty memory; existing notes were not changed');
+      const insert=this.db.prepare('INSERT INTO memory_notes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      for(const n of checks){insert.run(n.id,n.scope,n.scopeId,n.kind,n.title,n.body,n.source,n.reference,n.sourceAt,n.confidence,n.status,n.rev,n.createdAt,n.updatedAt,null,folded(n.title),folded(n.body));this.event(n,'restored_pending');}
+      return checks.length;
+    });
+  }
   auditMetadata(id:string){this.ensure();return this.db.prepare('SELECT * FROM memory_audit WHERE noteId=? ORDER BY seq DESC LIMIT 80').all(id);}
+}
+
+function backupDigest(payload:unknown){
+  const json=JSON.stringify(payload);
+  if(Buffer.byteLength(json,'utf8')>10*1024*1024)throw Error('Memory backup exceeds 10 MiB');
+  return createHash('sha256').update(json,'utf8').digest('hex');
 }

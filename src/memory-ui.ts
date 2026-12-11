@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { writeFile } from 'node:fs/promises';
+import { writeFile, open } from 'node:fs/promises';
 import { ROLES, type Store } from './core';
 import type { Engine } from './engine';
 import { MEMORY_KINDS, type Scope } from './memory';
@@ -22,8 +22,39 @@ async function noteText(title='',body=''){
 
 export async function openMemory(db:Store,flow:Engine):Promise<void>{
   if(!flow.knowledge.available)throw Error('SQLite FTS5 unavailable; memory remains disabled');
-  const scope=(await vscode.window.showQuickPick((Object.keys(labels) as Scope[]).map(value=>({label:labels[value],value})),{placeHolder:'Choose exactly one memory scope / اختر نطاق ذاكرة واحدًا'}))?.value;
-  if(!scope)return;
+  const area=await vscode.window.showQuickPick([
+    ...((Object.keys(labels) as Scope[]).map(value=>({label:labels[value],value}))),
+    {label:'Back up local memory / نسخ الذاكرة احتياطيًا',value:'backup' as const},
+    {label:'Restore into empty memory / استعادة إلى ذاكرة فارغة',value:'restore' as const}
+  ],{placeHolder:'Choose memory scope or backup / اختر نطاقًا أو نسخة احتياطية'});
+  if(!area)return;
+  if(area.value==='backup'){
+    const ok=await vscode.window.showWarningMessage('Save all local memory, including drafts, to a private file?',{modal:true,detail:'This backup is not encrypted. Keep it private.'},'Choose file');
+    if(ok!=='Choose file')return;
+    const target=await vscode.window.showSaveDialog({defaultUri:vscode.Uri.file('nexus-memory-backup.json'),filters:{JSON:['json']}});
+    if(target?.scheme==='file'){
+      const snapshot=flow.knowledge.backup();
+      await writeFile(target.fsPath,JSON.stringify(snapshot),{encoding:'utf8',flag:'wx',mode:0o600});
+      void vscode.window.showInformationMessage('Memory backed up: '+snapshot.payload.notes.length+' notes.');
+    }return;
+  }
+  if(area.value==='restore'){
+    const files=await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:true,canSelectFolders:false,filters:{JSON:['json']}});
+    if(files?.[0]?.scheme!=='file')return;
+    const ok=await vscode.window.showWarningMessage('Restore this backup into empty local memory?',{modal:true,detail:'No overwrite. Existing project, employee and department identities must already exist. Restored notes are pending and will not be sent to models without re-approval.'},'Verify and restore');
+    if(ok!=='Verify and restore')return;
+    const handle=await open(files[0].fsPath,'r');
+    try{
+      const stat=await handle.stat();if(!stat.isFile()||stat.size>10*1024*1024+1024)throw Error('Invalid or oversized backup file');
+      const bytes=Buffer.alloc(stat.size);const read=await handle.read(bytes,0,bytes.length,0);
+      if(read.bytesRead!==bytes.length||(await handle.stat()).size!==stat.size)throw Error('Backup changed while reading');
+      let parsed:unknown;try{parsed=JSON.parse(bytes.toString('utf8'));}catch{throw Error('Backup is not valid JSON');}
+      const n=flow.knowledge.restoreBackup(parsed);
+      void vscode.window.showInformationMessage('Restored '+n+' notes pending re-approval.');
+    }finally{await handle.close();}
+    return;
+  }
+  const scope=area.value;
   const candidates=scope==='company'?[{label:'NEXUS Company',id:'company'}]:
     scope==='department'?[...new Set(ROLES.map(r=>r[1]))].map(id=>({label:id,id})):
     scope==='employee'?flow.employees().map(e=>({label:String(e.name),description:String(e.role),id:String(e.id)})):
