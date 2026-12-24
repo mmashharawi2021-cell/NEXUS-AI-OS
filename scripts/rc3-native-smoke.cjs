@@ -9,36 +9,24 @@ const root = path.resolve(__dirname, "..");
 const version = "1.105.1";
 const vsix = path.resolve(process.argv[2] ?? "nexus-v10-rc3.vsix");
 const id = "nexus-local.nexus-ai-os";
-// The last test window can close on macOS without terminating the app.
-// Request a normal AppKit quit only after this launch's host logged exit 0.
-function watchMacHost(child, env) {
-  if (process.platform !== "darwin" || !env.NEXUS_NATIVE_REPORT) return;
-  const logs = path.join(env.NEXUS_NATIVE_PROFILE, "logs");
-  const poll = setInterval(() => {
-    if (child.exitCode !== null || child.signalCode || !fs.existsSync(env.NEXUS_NATIVE_REPORT)) return;
-    try {
-      const { pid, phase, mode } = JSON.parse(fs.readFileSync(env.NEXUS_NATIVE_REPORT, "utf8"));
-      if (!Number.isSafeInteger(pid) || phase !== env.NEXUS_NATIVE_PHASE || mode !== env.NEXUS_NATIVE_MODE) return;
-      if (!fs.existsSync(logs) || !fs.readdirSync(logs, { recursive: true }).some(name =>
-        name.endsWith(".log") && fs.readFileSync(path.join(logs, name), "utf8")
-          .includes(`Extension host with pid ${pid} exiting with code 0`))) return;
-      clearInterval(poll);
-      console.log(`Host ${pid} exited cleanly; requesting AppKit quit for test Electron ${child.pid}`);
-      execFileSync("/usr/bin/osascript", ["-l", "JavaScript", "-e",
-        `ObjC.import("AppKit"); const app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(${child.pid}); if (app && !app.terminated) app.terminate;`],
-        { timeout: 5000 });
-    } catch (error) {
-      console.warn("macOS shutdown observation:", error.message);
-    }
-  }, 1000);
-  child.once("exit", () => clearInterval(poll));
-  child.once("error", () => clearInterval(poll));
-}
 function exec(file, args, env) {
   return new Promise((resolve, reject) => {
     const grouped = process.platform !== "win32";
     const child = spawn(file, args, { cwd: root, env, stdio: "inherit", detached: grouped });
-    watchMacHost(child, env);
+    if (process.platform === "darwin" && env.NEXUS_NATIVE_REPORT) {
+      const inspect = setTimeout(() => {
+        const output = path.join(env.HOME, "sample.txt");
+        try {
+          execFileSync("/usr/bin/sample", [String(child.pid), "1", "-file", output], { timeout: 12000 });
+          const frames = fs.readFileSync(output, "utf8").split("Binary Images:")[0].split("\n");
+          console.log("macOS outstanding frames", frames.filter(line =>
+            /SecItem|Keychain|NSAlert|runModal|NSOpenPanel|dialog|dispatch_group_wait|SecTrust|terminate:/i.test(line)).slice(0,30));
+          console.log("Completion marker", fs.existsSync(env.NEXUS_NATIVE_REPORT));
+        } catch (error) { console.warn("Sample unavailable", error.status); }
+      }, 45000);
+      child.once("exit", () => clearTimeout(inspect));
+      child.once("error", () => clearTimeout(inspect));
+    }
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -144,6 +132,8 @@ async function main() {
         const report = path.join(modeRoot, phase + ".json");
         console.log(`Native stage: ${mode}/${phase}; profile path UTF-8 bytes: ${Buffer.byteLength(profile)}`);
         await exec(executable, [
+          // Keep synthetic VS Code credentials off the interactive macOS Keychain.
+          ...(process.platform === "darwin" ? ["--use-inmemory-secretstorage"] : []),
           ...storage, "--new-window", "--skip-welcome", "--skip-release-notes",
           `--extensionDevelopmentPath=${mode === "installed" ? driver : root}`,
           `--extensionTestsPath=${path.join(root, "tests/native/rc3-extension-host.cjs")}`,
