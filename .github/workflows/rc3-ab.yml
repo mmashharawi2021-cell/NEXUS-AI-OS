@@ -1,11 +1,11 @@
-name: NEXUS V1.0 RC3 isolated A-B
+name: NEXUS V1.0 RC3 Intel A-B
 on:
   push:
-    branches: [fix/nexus-macos-shutdown]
+    branches: [diag/nexus-rc3-intel]
 permissions:
   contents: read
 concurrency:
-  group: nexus-v10-rc3-ab-${{ github.ref }}
+  group: nexus-v10-rc3-ab-intel-${{ github.ref }}
   cancel-in-progress: true
 env:
   NEXUS_NODE_VERSION: '22.22.0'
@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15, platform: macos}
+          - {runner: macos-15-intel, platform: macos}
     name: Native (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25

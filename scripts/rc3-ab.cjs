@@ -14,20 +14,29 @@ function exec(file, args, env) {
     const grouped = process.platform !== "win32";
     const child = spawn(file, args, { cwd: root, env, stdio: "inherit", detached: grouped });
     console.log(Date.now(), "launch", child.pid);
+    let sampled=false;
     function sample() {
       try {
         const rows = execFileSync("ps", ["-axo","pid=,ppid=,pgid=,stat=,comm="],{encoding:"utf8"}).trim().split("\n").filter(l=>Number(l.trim().split(/\s+/)[2])===child.pid);
         console.log(Date.now(), "group", rows);
         if(rows.length) {
           const ids=rows.map(l=>l.trim().split(/\s+/)[0]);
+          if(!sampled && ids.includes(String(child.pid)) && child.exitCode===null && child.signalCode===null) {
+            sampled=true;
+            const trace=path.join(env.HOME,"electron-sample.txt");
+            try {
+              execFileSync("/usr/bin/sample",[String(child.pid),"1","-file",trace],{timeout:4000});
+              console.log(fs.readFileSync(trace,"utf8").split("Call graph:").pop().split("Binary Images:")[0].split("\n").slice(0,60).join("\n"));
+            } catch(e){console.warn("sample failed",e.status);}
+          }
           const files=execFileSync("lsof",["-nP","-p",ids.join(",")],{encoding:"utf8",maxBuffer:8388608});
           console.log(files.split("\n").filter(l=>/sqlite|sock|pipe|kqueue|keychain/i.test(l)).slice(0,35));
         }
       } catch(e){console.warn("snapshot",e.code);}
     }
     const monitor=setInterval(sample,30000);
-    setTimeout(sample,10000).unref();
-    child.once("exit",()=>{clearInterval(monitor);console.log(Date.now(),"exit",child.pid);sample();});
+    const first=setTimeout(sample,20000);
+    child.once("exit",()=>{clearTimeout(first);clearInterval(monitor);console.log(Date.now(),"exit",child.pid);sample();});
     child.once("error",()=>clearInterval(monitor));
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -159,7 +168,7 @@ async function main() {
         if(fs.existsSync(logs)) for(const name of fs.readdirSync(logs,{recursive:true})){
           if(!name.endsWith(".log"))continue;
           for(const line of fs.readFileSync(path.join(logs,name),"utf8").split("\n"))
-            if(/extension host.*exit|A quit|B quit|B activated|deactivate|dialog|keychain/i.test(line))console.log(mode,line.slice(0,220));
+            if(/extension host.*exit|extension host.*terminat|A quit|B quit|B activated|deactivate|dialog|keychain/i.test(line))console.log(mode,line.slice(0,220));
         }
       }
     }
