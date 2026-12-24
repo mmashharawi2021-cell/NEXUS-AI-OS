@@ -103,3 +103,4 @@ jobs:
           if any("/n3 تجربة-" in p and "/vscode/" in p for p in paths):
               raise SystemExit("Test process remains")
           PYTHON
+          fi
