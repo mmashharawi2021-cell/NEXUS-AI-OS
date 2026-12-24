@@ -1,7 +1,7 @@
 name: NEXUS V1.0 RC3 Native VS Code
 on:
   push:
-    branches: [feat/nexus-v10-rc3]
+    branches: [feat/nexus-v10-rc3, fix/nexus-rc3-clean-quit]
 permissions:
   contents: read
 concurrency:
@@ -46,7 +46,7 @@ jobs:
           - {runner: windows-2025, platform: windows}
           - {runner: macos-15, platform: macos}
     name: Native (${{ matrix.platform }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.platform == 'macos' && github.ref_name == 'fix/nexus-rc3-clean-quit' && 'macos-15-intel' || matrix.runner }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -86,4 +86,21 @@ jobs:
             xvfb-run -a -s "-screen 0 1280x800x24" node scripts/rc3-native-smoke.cjs "$package_path"
           else
             node scripts/rc3-native-smoke.cjs "$package_path"
+            if [ "${RUNNER_OS}" = "macOS" ]; then
+              node scripts/rc3-native-smoke.cjs "$package_path"
+            fi
+          fi
+      - name: Verify no test Electron remains
+        shell: bash
+        if: always()
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -NoProfile -Command 'if (Get-Process | Where-Object { $_.Path -like "*\n3 تجربة-*\vscode\*" }) { throw "Test process remains" }'
+          else
+            python3 - <<'PYTHON'
+          import subprocess
+          paths = subprocess.check_output(["ps", "-axo", "comm="], text=True).splitlines()
+          if any("/n3 تجربة-" in p and "/vscode/" in p for p in paths):
+              raise SystemExit("Test process remains")
+          PYTHON
           fi

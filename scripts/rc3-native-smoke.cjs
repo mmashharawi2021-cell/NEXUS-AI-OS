@@ -13,6 +13,20 @@ function exec(file, args, env) {
   return new Promise((resolve, reject) => {
     const grouped = process.platform !== "win32";
     const child = spawn(file, args, { cwd: root, env, stdio: "inherit", detached: grouped });
+    if (process.platform === "darwin" && env.NEXUS_NATIVE_REPORT) {
+      const inspect = setTimeout(() => {
+        const output = path.join(env.HOME, "sample.txt");
+        try {
+          execFileSync("/usr/bin/sample", [String(child.pid), "1", "-file", output], { timeout: 12000 });
+          const frames = fs.readFileSync(output, "utf8").split("Binary Images:")[0].split("\n");
+          console.log("macOS outstanding frames", frames.filter(line =>
+            /SecItem|Keychain|NSAlert|runModal|NSOpenPanel|dialog|dispatch_group_wait|SecTrust|terminate:/i.test(line)).slice(0,30));
+          console.log("Completion marker", fs.existsSync(env.NEXUS_NATIVE_REPORT));
+        } catch (error) { console.warn("Sample unavailable", error.status); }
+      }, 45000);
+      child.once("exit", () => clearTimeout(inspect));
+      child.once("error", () => clearTimeout(inspect));
+    }
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -118,6 +132,8 @@ async function main() {
         const report = path.join(modeRoot, phase + ".json");
         console.log(`Native stage: ${mode}/${phase}; profile path UTF-8 bytes: ${Buffer.byteLength(profile)}`);
         await exec(executable, [
+          // Keep synthetic VS Code credentials off the interactive macOS Keychain.
+          ...(process.platform === "darwin" ? ["--use-inmemory-secretstorage"] : []),
           ...storage, "--new-window", "--skip-welcome", "--skip-release-notes",
           `--extensionDevelopmentPath=${mode === "installed" ? driver : root}`,
           `--extensionTestsPath=${path.join(root, "tests/native/rc3-extension-host.cjs")}`,
