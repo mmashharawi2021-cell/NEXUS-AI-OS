@@ -54,13 +54,15 @@ async function run() {
       assert.ok(["ui", "store"].includes(env.NEXUS_NATIVE_FIXTURE));
       if (env.NEXUS_NATIVE_FIXTURE === "ui") {
         assert.equal(process.platform, "linux");
+        // Changing window focus after opening an InputBox can dismiss it.
+        const windows = xdo("search", "--onlyvisible", "--name", "Visual Studio Code").trim().split(/\s+/);
+        xdo("windowfocus", "--sync", windows.at(-1));
+        await until(() => vscode.window.state.focused, "Test window did not receive focus");
         let done = false;
         let failed;
         void Promise.resolve(vscode.commands.executeCommand("nexus.createProject"))
           .then(() => { done = true; }, (err) => { failed = err; done = true; });
         await sleep(1200);
-        const windows = xdo("search", "--onlyvisible", "--name", "Visual Studio Code").trim().split(/\s+/);
-        xdo("windowfocus", "--sync", windows.at(-1));
         for (const input of ["Native smoke fixture", "Synthetic metadata only", "1"]) {
           xdo("type", "--clearmodifiers", "--delay", "20", input);
           xdo("key", "Return");
