@@ -24,11 +24,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NEXUS_NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Build the Linux reference VSIX
         id: package
         shell: bash
         run: |
           npm ci --ignore-scripts
+          npm test
           package_path="$RUNNER_TEMP/nexus-v10-rc3.vsix"
           npm run package -- --out "$package_path"
           python3 scripts/normalize-vsix.py --portable "$package_path"
@@ -55,6 +58,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NEXUS_NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install locked source dependencies and official downloader
         shell: bash
         run: |
